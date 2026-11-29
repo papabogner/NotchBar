@@ -74,6 +74,13 @@ private struct NotchBody: View {
             }
             .frame(width: size.width, height: size.height, alignment: .top)
             .background { notchFill(chrome) }
+            .background {
+                // Seal the full panel independently of the content/chrome fade. The
+                // window stays transparent only outside the rounded notch silhouette.
+                Color.black
+                    .opacity(expanded ? 1 : 0)
+                    .animation(nil, value: expanded)
+            }
             .clipShape(shape)
             .overlay {
                 if prefs.notchBorder && !expanded {
@@ -350,9 +357,9 @@ private struct ExpandedPanel: View {
                 PermissionBanner()
                 tabContent
             }
-            .padding(.horizontal, metrics.padding + NotchStyle.openTop)
-            .padding(.top, metrics.padding * 0.7)
-            .padding(.bottom, metrics.padding)
+            .padding(.horizontal, (model.tab == .home ? 12 : metrics.padding) + NotchStyle.openTop)
+            .padding(.top, model.tab == .home ? 8 : metrics.padding * 0.7)
+            .padding(.bottom, model.tab == .home ? 12 : metrics.padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .background(tokens.panel)

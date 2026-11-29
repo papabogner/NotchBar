@@ -34,6 +34,7 @@ Menu bar    icon: Automatic (Macs without a notch) / Always / Never
 - The panel is clamped to the screen width minus 32 pt and to 62 % of the screen height.
 - No fader is shorter than 160 pt, and no knob is smaller than 44 pt. Buttons are at least 24 pt.
 - The master knob is 96, 112 or 128 pt by panel size.
+- HOME uses 80/80/96 pt artwork and 64/64/76 pt master knobs, 10 pt card padding and 8 pt gaps. Its content fits intrinsically; a hidden-indicator vertical scroll view is used only if the available height is too small.
 - Closed notch profiles (Settings › Appearance):
   - **Classic:** attached to the camera housing (default with a hardware notch).
   - **Island:** floating capsule ~7 pt below the top edge; narrower idle width; springs into the expanded continuous panel. Default without a notch.
@@ -49,8 +50,9 @@ Menu bar    icon: Automatic (Macs without a notch) / Always / Never
 - **HOME** has three columns plus a network strip.
   - **Now playing:** artwork, title, artist, source and transport. A scrubber appears when the player reports a timeline (Music, Spotify).
   - **Master:** a knob with a stereo meter, mute, and the output device menu.
-  - **Now on this Mac:** playing, mic and recent sources. Clicking a row opens MIXER with that strip highlighted. Jump buttons for MIXER and DJ sit underneath.
-  - **On the network:** horizontal chips for Bonjour devices; Apple TV can show pyatv now-playing.
+  - **Now on this Mac:** playing, mic and recent sources, including the actively playing Music/Spotify source when Core Audio misses it (deduplicated by bundle ID). Clicking a row opens MIXER with that strip highlighted. Jump buttons for MIXER and DJ sit underneath.
+  - **On the network:** compact horizontal chips, up to three devices (four in Large), Apple TV and playing devices first. Remaining devices appear in a `+N` menu. Apple TV can show pyatv now-playing; full details and setup hints remain in the tooltip.
+  - The expanded rounded panel has an opaque backing independent of the closed pill's opacity setting and the content transition.
 - **MIXER** shows strips for the playing apps, or every audio app when "Show silent apps" is on. The strips scroll horizontally, and the master strip is pinned on the right.
   - Each strip has an icon, a name, a value, a fader with a meter, M (mute), S (solo) and an output menu.
 - **DJ** uses the template's layout. Every template has decks A and B (Minimal has A only), channel volume, CUE (solo) and a crossfader with SMOOTH, DIP and CUT curves (not in Minimal).

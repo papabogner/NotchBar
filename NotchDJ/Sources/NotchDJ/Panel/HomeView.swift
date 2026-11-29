@@ -6,19 +6,29 @@ struct HomeView: View {
     @Environment(\.panelMetrics) private var metrics
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            overview.fixedSize(horizontal: false, vertical: true)
+            ScrollView(.vertical, showsIndicators: false) {
+                overview.fixedSize(horizontal: false, vertical: true)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private var overview: some View {
         VStack(spacing: metrics.gap) {
-            HStack(alignment: .top, spacing: metrics.padding) {
+            HStack(alignment: .top, spacing: metrics.gap) {
                 NowPlayingCard()
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 MasterCard()
-                    .frame(width: metrics.masterKnob + 52)
+                    .frame(width: metrics.homeMasterKnob + 64)
                     .frame(maxHeight: .infinity)
                 PlayingAppsCard()
-                    .frame(width: metrics.size == .compact ? 188 : 212)
+                    .frame(width: metrics.size == .compact ? 172 : 184)
                     .frame(maxHeight: .infinity)
             }
             NetworkCard()
-                .frame(height: metrics.size == .compact ? 108 : 124)
         }
     }
 }
@@ -35,7 +45,7 @@ private struct NowPlayingCard: View {
     @Environment(\.heroNamespace) private var hero
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 8) {
             if let entry = now.entry {
                 track(entry)
             } else if let row = mixer.rows.first(where: \.playing) {
@@ -45,23 +55,23 @@ private struct NowPlayingCard: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .djCard(padding: 14)
+        .djCard(padding: 10)
     }
 
     private func track(_ entry: NowPlaying) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 14) {
-                ArtworkView(image: now.artwork, bundleID: entry.source.bundleID, size: metrics.artwork)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                ArtworkView(image: now.artwork, bundleID: entry.source.bundleID, size: metrics.homeArtwork)
                     .hero("artwork", hero)
                 VStack(alignment: .leading, spacing: 4) {
                     SectionLabel(entry.source.appName)
                     Text(entry.title)
                         .djFont(.title)
-                        .lineLimit(3)
+                        .lineLimit(2)
                     Text(entry.artist)
                         .djFont(.body)
                         .foregroundStyle(tokens.secondary)
-                        .lineLimit(2)
+                        .lineLimit(1)
                     if !entry.album.isEmpty {
                         Text(entry.album)
                             .djFont(.caption)
@@ -72,25 +82,25 @@ private struct NowPlayingCard: View {
                     if entry.isPlaying {
                         LevelHistory(source: MeterSource(bank: mixer.meters, id: entry.source.bundleID),
                                      tint: tokens.accent, barWidth: 3)
-                            .frame(height: 26)
+                            .frame(height: 14)
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: metrics.artwork, alignment: .topLeading)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             Spacer(minLength: 0)
             if entry.hasTimeline {
                 Scrubber(entry: entry)
             }
-            TransportButtons(size: 15)
+            TransportButtons(size: 14)
                 .frame(maxWidth: .infinity)
         }
     }
 
     /// An app that can't be scripted is playing. Media keys reach it when that's allowed.
     private func otherApp(_ row: AppVolumeRow) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 14) {
-                ArtworkView(image: nil, bundleID: row.id, size: metrics.artwork)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                ArtworkView(image: nil, bundleID: row.id, size: metrics.homeArtwork)
                     .hero("artwork", hero)
                 VStack(alignment: .leading, spacing: 4) {
                     SectionLabel(String(localized: "Playing"))
@@ -99,9 +109,9 @@ private struct NowPlayingCard: View {
                         .lineLimit(2)
                     Spacer(minLength: 0)
                     LevelHistory(source: MeterSource(bank: mixer.meters, id: row.id), tint: tokens.accent)
-                        .frame(height: 26)
+                        .frame(height: 14)
                 }
-                .frame(maxWidth: .infinity, maxHeight: metrics.artwork, alignment: .topLeading)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             Spacer(minLength: 0)
             if prefs.mediaKeys && permissions.accessibility {
@@ -117,9 +127,9 @@ private struct NowPlayingCard: View {
     }
 
     private var idle: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 14) {
-                ArtworkView(image: nil, bundleID: nil, size: metrics.artwork)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                ArtworkView(image: nil, bundleID: nil, size: metrics.homeArtwork)
                     .hero("artwork", hero)
                     .opacity(0.92)
                 VStack(alignment: .leading, spacing: 6) {
@@ -182,29 +192,29 @@ private struct MasterCard: View {
     @Environment(\.panelMetrics) private var metrics
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 6) {
             SectionLabel(String(localized: "Master"))
-            DJKnob(value: level, label: String(localized: "Volume"), size: metrics.masterKnob,
+            DJKnob(value: level, label: String(localized: "Volume"), size: metrics.homeMasterKnob,
                    defaultValue: 0.5, bipolar: false, tint: tokens.accent,
                    format: { "\(Int(($0 * 100).rounded()))%" })
                 .opacity(mixer.master.muted ? 0.45 : 1)
-            Text(verbatim: "\(mixer.master.level)")
-                .djFont(.bigValue)
-                .foregroundStyle(mixer.master.muted ? tokens.tertiary : tokens.text)
-            MeterBar(source: MeterSource(bank: mixer.meters, id: nil), axis: .horizontal, thickness: 5, stereo: true)
-                .frame(width: metrics.masterKnob)
             HStack(spacing: 8) {
+                Text(verbatim: "\(mixer.master.level)")
+                    .djFont(.bigValue)
+                    .foregroundStyle(mixer.master.muted ? tokens.tertiary : tokens.text)
                 PadButton(title: "M", active: mixer.master.muted, tint: tokens.meterHot,
                           help: String(localized: "Mute")) {
                     mixer.toggleMasterMute()
                 }
             }
+            MeterBar(source: MeterSource(bank: mixer.meters, id: nil), axis: .horizontal, thickness: 4, stereo: true)
+                .frame(width: metrics.homeMasterKnob)
             Spacer(minLength: 0)
             SystemOutputMenu()
-                .frame(maxWidth: metrics.masterKnob + 40)
+                .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .djCard(padding: 12)
+        .djCard(padding: 10)
     }
 
     private var level: Binding<Double> {
@@ -230,11 +240,9 @@ private struct PlayingAppsCard: View {
                     .foregroundStyle(tokens.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(spacing: 6) {
-                        ForEach(activity.sources) { source in
-                            ActivitySourceRow(source: source)
-                        }
+                VStack(spacing: 4) {
+                    ForEach(activity.sources) { source in
+                        ActivitySourceRow(source: source)
                     }
                 }
             }
@@ -245,7 +253,7 @@ private struct PlayingAppsCard: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .djCard(padding: 12)
+        .djCard(padding: 10)
     }
 }
 
@@ -271,6 +279,8 @@ private struct ActivitySourceRow: View {
                         Text(kindLabel)
                             .djFont(.label)
                             .foregroundStyle(tokens.tertiary)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                         if source.kind == .playback {
                             MeterBar(source: MeterSource(bank: mixer.meters, id: source.bundleID),
                                      axis: .horizontal, thickness: 3)
@@ -309,9 +319,21 @@ private struct ActivitySourceRow: View {
 private struct NetworkCard: View {
     @EnvironmentObject private var network: NetworkDevices
     @Environment(\.djTokens) private var tokens
+    @Environment(\.panelMetrics) private var metrics
+
+    private var sortedDevices: [NetworkDevice] {
+        network.devices.sorted { lhs, rhs in
+            let left = (lhs.isAppleTV ? 2 : 0) + (lhs.playing?.isPlaying == true ? 1 : 0)
+            let right = (rhs.isAppleTV ? 2 : 0) + (rhs.playing?.isPlaying == true ? 1 : 0)
+            if left != right { return left > right }
+            return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+        }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let devices = sortedDevices
+        let limit = metrics.size == .large ? 4 : 3
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 SectionLabel(String(localized: "ON THE NETWORK"))
                 Spacer(minLength: 0)
@@ -327,19 +349,39 @@ private struct NetworkCard: View {
                     .djFont(.caption)
                     .foregroundStyle(tokens.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
             } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 10) {
-                        ForEach(network.devices) { device in
-                            NetworkDeviceChip(device: device)
+                HStack(spacing: 6) {
+                    ForEach(devices.prefix(limit)) { device in
+                        NetworkDeviceChip(device: device)
+                            .frame(maxWidth: .infinity)
+                    }
+                    if devices.count > limit {
+                        Menu {
+                            ForEach(devices.dropFirst(limit)) { device in
+                                if device.isAppleTV && network.pyatvAvailable {
+                                    Button { network.playPause(device) } label: {
+                                        Label(device.name, systemImage: device.playing?.isPlaying == true ? "pause.fill" : "play.fill")
+                                    }
+                                } else {
+                                    Text(verbatim: "\(device.name) · \(device.kind.title)")
+                                }
+                            }
+                        } label: {
+                            Text(verbatim: "+\(devices.count - limit)")
+                                .djFont(.caption)
+                                .monospacedDigit()
+                                .frame(minWidth: 28, minHeight: 28)
                         }
+                        .menuStyle(.button)
+                        .buttonStyle(.plain)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
                     }
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .djCard(padding: 12)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .djCard(padding: 8)
     }
 }
 
@@ -349,13 +391,26 @@ private struct NetworkDeviceChip: View {
     @EnvironmentObject private var network: NetworkDevices
     @Environment(\.djTokens) private var tokens
 
+    private var subtitle: String {
+        if let playing = device.playing, !playing.summary.isEmpty { return playing.summary }
+        return device.kind.title
+    }
+
+    private var detail: String {
+        if let playing = device.playing, !playing.summary.isEmpty { return playing.summary }
+        guard device.isAppleTV else { return "" }
+        return network.pyatvAvailable
+            ? String(localized: "Waiting for now playing…")
+            : String(localized: "For now playing: pipx install pyatv; atvremote wizard")
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(spacing: 6) {
             ZStack(alignment: .topTrailing) {
                 Image(systemName: device.kind.symbol)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(tokens.secondary)
-                    .frame(width: 28, height: 28)
+                    .frame(width: 24, height: 24)
                     .background(tokens.raised, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 Circle()
                     .fill(Color.green.opacity(0.9))
@@ -367,15 +422,12 @@ private struct NetworkDeviceChip: View {
                 Text(verbatim: device.name)
                     .djFont(.caption)
                     .lineLimit(1)
-                Text(verbatim: device.kind.title)
+                Text(verbatim: subtitle)
                     .djFont(.label)
-                    .foregroundStyle(tokens.tertiary)
+                    .foregroundStyle(device.playing?.isPlaying == true ? tokens.secondary : tokens.tertiary)
                     .lineLimit(1)
-                if device.isAppleTV {
-                    appleTVLine
-                }
             }
-            .frame(minWidth: 120, maxWidth: 200, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if device.isAppleTV && network.pyatvAvailable {
                 Button {
                     network.playPause(device)
@@ -390,31 +442,12 @@ private struct NetworkDeviceChip: View {
                 .accessibilityLabel(Text("Play or Pause"))
             }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 6)
         .padding(.vertical, 6)
         .background(tokens.raised.opacity(0.55), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: "\(device.name), \(device.kind.title)"))
-    }
-
-    @ViewBuilder
-    private var appleTVLine: some View {
-        if let playing = device.playing, !playing.summary.isEmpty {
-            Text(verbatim: playing.summary)
-                .djFont(.label)
-                .foregroundStyle(tokens.secondary)
-                .lineLimit(2)
-        } else if network.pyatvAvailable {
-            Text("Waiting for now playing…")
-                .djFont(.label)
-                .foregroundStyle(tokens.tertiary)
-                .lineLimit(1)
-        } else {
-            Text("For now playing: pipx install pyatv; atvremote wizard")
-                .djFont(.label)
-                .foregroundStyle(tokens.tertiary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        .help(Text(verbatim: [device.name, device.kind.title, detail]
+            .filter { !$0.isEmpty }.joined(separator: " · ")))
     }
 }

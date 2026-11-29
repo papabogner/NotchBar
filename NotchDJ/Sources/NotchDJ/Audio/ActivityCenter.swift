@@ -36,6 +36,7 @@ final class ActivityCenter: ObservableObject {
     private var started = false
     private var playbackToken: UUID?
     private var recordingToken: UUID?
+    private var nowPlayingToken: AnyCancellable?
     private var startTimes: [String: Date] = [:]
     private var recent: [String: (name: String, at: Date)] = [:]
     private var knownPlaying: Set<String> = []
@@ -66,17 +67,28 @@ final class ActivityCenter: ObservableObject {
         recordingToken = activity.observeRecording {
             MainActor.assumeIsolated { center.refresh() }
         }
+        nowPlayingToken = now.$entry.sink { [weak self] _ in
+            // @Published emits before entry is stored; refresh after the new value is available.
+            DispatchQueue.main.async { self?.refresh() }
+        }
         camera.onChange = { center.refreshCamera() }
         refresh()
         refreshCamera()
     }
 
     /// Apps making sound right now, newest last.
-    var playing: [AudioApp] { activity.playing }
+    var playing: [AudioApp] {
+        var apps = activity.playing
+        if let entry = now.entry, entry.isPlaying,
+           !apps.contains(where: { $0.bundleID == entry.source.bundleID }) {
+            apps.append(AudioApp(bundleID: entry.source.bundleID, name: entry.source.appName))
+        }
+        return apps
+    }
 
-    var playingCount: Int { activity.playing.count }
+    var playingCount: Int { playing.count }
 
-    var hasLiveAudio: Bool { !activity.playing.isEmpty }
+    var hasLiveAudio: Bool { !playing.isEmpty }
 
     /// Whether a source peek should show for `bundleID` (cooldown and frontmost rules).
     func shouldPeek(for bundleID: String, panelOpen: Bool) -> Bool {
@@ -104,7 +116,7 @@ final class ActivityCenter: ObservableObject {
     }
 
     private func refresh() {
-        let playing = activity.playing
+        let playing = self.playing
         let recording = activity.recording
         let nowPlaying = Set(playing.map(\.bundleID))
         let added = nowPlaying.subtracting(knownPlaying)

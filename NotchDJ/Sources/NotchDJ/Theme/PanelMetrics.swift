@@ -32,6 +32,10 @@ struct PanelMetrics: Equatable, Sendable {
 
     var gap: CGFloat { 8 }
 
+    // HOME has a network strip below the cards; DJ and MIXER keep their full-size controls.
+    var homeArtwork: CGFloat { min(artwork, size == .large ? 96 : 80) }
+    var homeMasterKnob: CGFloat { min(masterKnob, size == .large ? 76 : 64) }
+
     static func make(_ size: PanelSize, screen: CGSize = CGSize(width: 1512, height: 982),
                      notchHeight: CGFloat = 32) -> PanelMetrics {
         let base: (width: CGFloat, height: CGFloat, padding: CGFloat, knob: CGFloat, master: CGFloat,
