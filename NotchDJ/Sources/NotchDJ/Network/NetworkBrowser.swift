@@ -46,7 +46,7 @@ final class NetworkBrowser {
             let browser = NWBrowser(for: descriptor, using: .tcp)
             let owner = self
             let serviceType = type
-            browser.stateUpdateHandler = { _, state, _ in
+            browser.stateUpdateHandler = { state in
                 if case .failed = state {
                     DispatchQueue.main.async {
                         MainActor.assumeIsolated { owner.schedulePublish() }
