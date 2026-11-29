@@ -103,6 +103,7 @@ struct ChipButton: View {
         .onHover { hovering = $0 }
         .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in pressed = true }.onEnded { _ in pressed = false })
     }
+}
 
 // MARK: Banners
 
