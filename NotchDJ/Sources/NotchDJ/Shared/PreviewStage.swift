@@ -22,6 +22,7 @@ final class PreviewStage: ObservableObject {
     let now: NowPlayingMonitor
     let prefs: DJPreferences
     let permissions: PermissionCenter
+    let network: NetworkDevices
     let model: DJModel
 
     init(systemAudio: SystemAudio? = nil) {
@@ -29,6 +30,11 @@ final class PreviewStage: ObservableObject {
         now = NowPlayingMonitor(preview: PreviewData.track)
         prefs = DJPreferences(preview: .studio)
         permissions = PermissionCenter(preview: .authorized)
-        model = DJModel(mixer: mixer, now: now, prefs: prefs, permissions: permissions)
+        network = NetworkDevices(preview: [
+            NetworkDevice(name: "Wohnzimmer", kind: .appleTV, serviceTypes: ["_mediaremotetv._tcp"],
+                          playing: AppleTVPlaying(title: "Midnight City", artist: "M83", app: "TV", isPlaying: true)),
+            NetworkDevice(name: "Kitchen", kind: .homePod, serviceTypes: ["_airplay._tcp"]),
+        ])
+        model = DJModel(mixer: mixer, now: now, prefs: prefs, permissions: permissions, network: network)
     }
 }

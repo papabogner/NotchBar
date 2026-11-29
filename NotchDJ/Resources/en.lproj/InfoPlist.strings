@@ -2,4 +2,5 @@
 
 "NSAudioCaptureUsageDescription" = "Notch DJ changes the volume of single apps by processing their audio live on this Mac. Nothing is recorded, stored or sent anywhere.";
 "NSAppleEventsUsageDescription" = "Notch DJ shows the current track from Music and Spotify, and plays, pauses, skips and seeks when you ask it to.";
+"NSLocalNetworkUsageDescription" = "Notch DJ finds speakers and Apple TVs on your network to show them on the HOME tab. Nothing is sent off this Mac.";
 "NSHumanReadableCopyright" = "Based on NotchBar by srisanthosh. GPLv3.";

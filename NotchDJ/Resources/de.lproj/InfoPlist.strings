@@ -2,4 +2,5 @@
 
 "NSAudioCaptureUsageDescription" = "Notch DJ ändert die Lautstärke einzelner Apps, indem es ihren Ton live auf diesem Mac verarbeitet. Nichts wird aufgenommen, gespeichert oder irgendwohin gesendet.";
 "NSAppleEventsUsageDescription" = "Notch DJ zeigt den aktuellen Titel aus Musik und Spotify und spielt, pausiert, springt und spult, wenn du es möchtest.";
+"NSLocalNetworkUsageDescription" = "Notch DJ findet Lautsprecher und Apple TVs in deinem Netzwerk, um sie auf dem START-Tab zu zeigen. Nichts verlässt diesen Mac.";
 "NSHumanReadableCopyright" = "Basiert auf NotchBar von srisanthosh. GPLv3.";

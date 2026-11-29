@@ -39,6 +39,7 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
             .environmentObject(model.now)
             .environmentObject(model.prefs)
             .environmentObject(model.permissions)
+            .environmentObject(model.network)
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: Self.size),
                               styleMask: [.titled, .closable, .fullSizeContentView],
                               backing: .buffered, defer: false)

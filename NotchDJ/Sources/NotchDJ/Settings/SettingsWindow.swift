@@ -47,6 +47,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             .environmentObject(model.now)
             .environmentObject(model.prefs)
             .environmentObject(model.permissions)
+            .environmentObject(model.network)
         let controller = NSHostingController(rootView: root)
         let window = NSWindow(contentViewController: controller)
         window.title = String(localized: "Notch DJ Settings")

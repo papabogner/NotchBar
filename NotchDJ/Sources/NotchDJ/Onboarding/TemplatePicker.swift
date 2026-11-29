@@ -104,6 +104,7 @@ struct TemplatePreview: View {
             .environmentObject(stage.now)
             .environmentObject(stage.prefs)
             .environmentObject(stage.permissions)
+            .environmentObject(stage.network)
             .clipShape(RoundedRectangle(cornerRadius: tokens.panelRadius, style: .continuous))
             .scaleEffect(scale, anchor: .topLeading)
             .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)

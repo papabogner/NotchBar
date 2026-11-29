@@ -56,15 +56,19 @@ final class DJModel: ObservableObject {
     let now: NowPlayingMonitor
     let prefs: DJPreferences
     let permissions: PermissionCenter
+    let network: NetworkDevices
 
     var onShowSettings: (@MainActor () -> Void)?
     var onShowOnboarding: (@MainActor () -> Void)?
 
-    init(mixer: AppVolumeMixer, now: NowPlayingMonitor, prefs: DJPreferences, permissions: PermissionCenter) {
+    init(mixer: AppVolumeMixer, now: NowPlayingMonitor, prefs: DJPreferences, permissions: PermissionCenter,
+         network: NetworkDevices? = nil) {
         self.mixer = mixer
         self.now = now
         self.prefs = prefs
         self.permissions = permissions
+        // Default argument would run off the main actor; build the store in the body instead.
+        self.network = network ?? NetworkDevices()
     }
 
     var metrics: PanelMetrics {
@@ -101,6 +105,7 @@ final class DJModel: ObservableObject {
         let playing = now.entry?.isPlaying == true ? now.entry?.source.bundleID : nil
         mixer.setPreferredDeckApp(playing)
         mixer.setPanelVisible(true)
+        network.setPanelVisible(true)
         permissions.refresh()
         now.refresh()
     }
@@ -112,6 +117,7 @@ final class DJModel: ObservableObject {
         }
         highlightedStrip = nil
         mixer.setPanelVisible(false)
+        network.setPanelVisible(false)
     }
 
     func toggle() {

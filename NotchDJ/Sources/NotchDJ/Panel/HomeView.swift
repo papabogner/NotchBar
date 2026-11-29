@@ -6,15 +6,19 @@ struct HomeView: View {
     @Environment(\.panelMetrics) private var metrics
 
     var body: some View {
-        HStack(alignment: .top, spacing: metrics.padding) {
-            NowPlayingCard()
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            MasterCard()
-                .frame(width: metrics.masterKnob + 52)
-                .frame(maxHeight: .infinity)
-            PlayingAppsCard()
-                .frame(width: metrics.size == .compact ? 188 : 212)
-                .frame(maxHeight: .infinity)
+        VStack(spacing: metrics.gap) {
+            HStack(alignment: .top, spacing: metrics.padding) {
+                NowPlayingCard()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                MasterCard()
+                    .frame(width: metrics.masterKnob + 52)
+                    .frame(maxHeight: .infinity)
+                PlayingAppsCard()
+                    .frame(width: metrics.size == .compact ? 188 : 212)
+                    .frame(maxHeight: .infinity)
+            }
+            NetworkCard()
+                .frame(height: metrics.size == .compact ? 108 : 124)
         }
     }
 }
@@ -275,5 +279,121 @@ private struct SourceRow: View {
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+// MARK: Network
+
+/// Speakers and Apple TVs found on the local network via Bonjour.
+private struct NetworkCard: View {
+    @EnvironmentObject private var network: NetworkDevices
+    @Environment(\.djTokens) private var tokens
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                SectionLabel(String(localized: "ON THE NETWORK"))
+                Spacer(minLength: 0)
+                if !network.devices.isEmpty {
+                    Text(verbatim: "\(network.devices.count)")
+                        .djFont(.caption)
+                        .foregroundStyle(tokens.tertiary)
+                        .monospacedDigit()
+                }
+            }
+            if network.devices.isEmpty {
+                Text("Speakers and Apple TVs on your network show up here.")
+                    .djFont(.caption)
+                    .foregroundStyle(tokens.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 10) {
+                        ForEach(network.devices) { device in
+                            NetworkDeviceChip(device: device)
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .djCard(padding: 12)
+    }
+}
+
+private struct NetworkDeviceChip: View {
+    let device: NetworkDevice
+
+    @EnvironmentObject private var network: NetworkDevices
+    @Environment(\.djTokens) private var tokens
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: device.kind.symbol)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(tokens.secondary)
+                    .frame(width: 28, height: 28)
+                    .background(tokens.raised, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                Circle()
+                    .fill(Color.green.opacity(0.9))
+                    .frame(width: 7, height: 7)
+                    .offset(x: 2, y: -2)
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: device.name)
+                    .djFont(.caption)
+                    .lineLimit(1)
+                Text(verbatim: device.kind.title)
+                    .djFont(.label)
+                    .foregroundStyle(tokens.tertiary)
+                    .lineLimit(1)
+                if device.isAppleTV {
+                    appleTVLine
+                }
+            }
+            .frame(minWidth: 120, maxWidth: 200, alignment: .leading)
+            if device.isAppleTV && network.pyatvAvailable {
+                Button {
+                    network.playPause(device)
+                } label: {
+                    Image(systemName: device.playing?.isPlaying == true ? "pause.fill" : "play.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(String(localized: "Play or Pause"))
+                .accessibilityLabel(Text("Play or Pause"))
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(tokens.raised.opacity(0.55), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(verbatim: "\(device.name), \(device.kind.title)"))
+    }
+
+    @ViewBuilder
+    private var appleTVLine: some View {
+        if let playing = device.playing, !playing.summary.isEmpty {
+            Text(verbatim: playing.summary)
+                .djFont(.label)
+                .foregroundStyle(tokens.secondary)
+                .lineLimit(2)
+        } else if network.pyatvAvailable {
+            Text("Waiting for now playing…")
+                .djFont(.label)
+                .foregroundStyle(tokens.tertiary)
+                .lineLimit(1)
+        } else {
+            Text("For now playing: pipx install pyatv; atvremote wizard")
+                .djFont(.label)
+                .foregroundStyle(tokens.tertiary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
