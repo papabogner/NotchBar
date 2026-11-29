@@ -2,16 +2,22 @@
 
 These aren't built yet. Each note says what it would take in this codebase, how much work it is, and what it adds. Effort is **S** (one file, no new permissions), **M** (several files or a new subsystem), or **L** (new audio paths, new permissions or a new distribution channel). Value is how much a typical Notch DJ user would notice it.
 
-## Shipped in 0.3 (why these)
+## Shipped in 0.3 (this branch)
 
 | Feature | Effort | Why it won |
 |---|---|---|
 | Live activity in the closed notch + HOME | M | Answers "what is making sound?" with no click and no new permission. Highest everyday value. |
-| SYSTEM glance + CPU/memory peeks | M | Philipp asked for it; host_statistics / libproc stay featherweight when gated on visibility. |
+| Mic / camera privacy dots | S | Core Audio input + CoreMediaIO running flag; no new TCC prompt. |
 | Output toast + quick switch | S | Headphones connecting is a common moment; Switch back is one line on an existing listener. |
 | Sleep timer | S | Menu-only, fades master, pauses players. No new permission. |
 | Volume limit (night / headphones) | S | Reuses the volume listener; optional headphones-only keeps speakers free. |
 | Network / Apple TV card | M | Bonjour is free with Local Network; full MRP pairing is L, so pyatv is the bridge. |
+
+## Owned elsewhere
+
+| Idea | Note |
+|---|---|
+| SYSTEM glance + CPU / memory peeks | Separate agent / branch on Philipp's Mac. Do not land here. |
 
 ## Still open
 
@@ -34,7 +40,7 @@ These aren't built yet. Each note says what it would take in this codebase, how 
 
 ## Native Apple TV now-playing
 
-`atvremote` works but needs a Homebrew/pipx install and pairing. A native Companion Link / MRP client would remove that, and needs device pairing storage, encrypted sessions and careful background behaviour. Keep the Bonjour discovery; replace only the bridge.
+`atvremote` works but needs a Homebrew/pipx install and pairing. A native Companion Link / MRP client would remove that, and needs device pairing storage, encrypted sessions and careful background behaviour. Keep the Bonjour discovery; replace only the bridge. Until then Notch DJ launches `atvremote` by absolute path (`~/.local/bin`, Homebrew, `/usr/local`) with `--id` from scan / TXT so GUI apps without PATH still work.
 
 ## Night-mode master compressor
 
@@ -51,7 +57,3 @@ Combine Focus state with saved mute: notification-heavy apps stay muted until Fo
 ## Recently played history
 
 Append `ActivitySource` rows to a small ring in `DJDefaults` (bundle ID, last title if known, timestamp). Show under HOME. No new permission.
-
-## BPM / pre-listen / MIDI / Shortcuts / record / track load / auto-crossfade
-
-Unchanged from 0.2. See the git history of this file in 0.2.0 for the longer write-ups; the table above keeps the effort and value calls.

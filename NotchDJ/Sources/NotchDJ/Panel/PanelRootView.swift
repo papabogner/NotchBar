@@ -281,7 +281,6 @@ private struct ExpandedPanel: View {
             case .home: HomeView().transition(slide)
             case .mixer: MixerView().transition(slide)
             case .dj: DJTab().transition(slide)
-            case .system: SystemView().transition(slide)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

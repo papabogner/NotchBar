@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 enum PanelTab: String, CaseIterable, Identifiable, Sendable {
-    case home, mixer, dj, system
+    case home, mixer, dj
     var id: String { rawValue }
 
     var title: String {
@@ -11,15 +11,6 @@ enum PanelTab: String, CaseIterable, Identifiable, Sendable {
         case .home: return String(localized: "HOME")
         case .mixer: return String(localized: "MIXER")
         case .dj: return String(localized: "DJ")
-        case .system: return String(localized: "SYSTEM")
-        }
-    }
-
-    /// SF Symbol when the tab is drawn as an icon (SYSTEM), otherwise nil.
-    var symbol: String? {
-        switch self {
-        case .system: return "gauge.with.dots.needle.33percent"
-        default: return nil
         }
     }
 
@@ -28,7 +19,6 @@ enum PanelTab: String, CaseIterable, Identifiable, Sendable {
         case .home: return 0
         case .mixer: return 1
         case .dj: return 2
-        case .system: return 3
         }
     }
 }
@@ -77,7 +67,6 @@ final class DJModel: ObservableObject {
     let permissions: PermissionCenter
     let network: NetworkDevices
     let activity: ActivityCenter
-    let system: SystemMonitor
 
     var onShowSettings: (@MainActor () -> Void)?
     var onShowOnboarding: (@MainActor () -> Void)?
@@ -93,7 +82,7 @@ final class DJModel: ObservableObject {
     private let isPreview: Bool
 
     init(mixer: AppVolumeMixer, now: NowPlayingMonitor, prefs: DJPreferences, permissions: PermissionCenter,
-         network: NetworkDevices? = nil, activity: ActivityCenter? = nil, system: SystemMonitor? = nil,
+         network: NetworkDevices? = nil, activity: ActivityCenter? = nil,
          systemAudio: SystemAudio? = nil, preview: Bool = false) {
         self.mixer = mixer
         self.now = now
@@ -101,14 +90,12 @@ final class DJModel: ObservableObject {
         self.permissions = permissions
         self.network = network ?? NetworkDevices()
         self.activity = activity ?? ActivityCenter(now: now, preview: preview)
-        self.system = system ?? SystemMonitor(preview: preview)
         self.systemAudio = systemAudio
         isPreview = preview
         if !preview {
             wireActivity()
             wireOutputToasts()
             wireVolumeLimit()
-            wireSystemAlerts()
         }
     }
 
@@ -154,7 +141,6 @@ final class DJModel: ObservableObject {
         mixer.setPreferredDeckApp(playing)
         mixer.setPanelVisible(true)
         network.setPanelVisible(true)
-        system.setVisible(prefs.systemGlance && (self.tab == .system), alertsEnabled: prefs.systemAlerts)
         permissions.refresh()
         now.refresh()
     }
@@ -167,7 +153,6 @@ final class DJModel: ObservableObject {
         highlightedStrip = nil
         mixer.setPanelVisible(false)
         network.setPanelVisible(false)
-        system.setVisible(false, alertsEnabled: prefs.systemAlerts)
     }
 
     func toggle() {
@@ -185,7 +170,6 @@ final class DJModel: ObservableObject {
 
     func select(_ next: PanelTab, animated: Bool = true) {
         guard next != tab else { return }
-        if next == .system && !prefs.systemGlance { return }
         tabDirection = next.order > tab.order ? 1 : -1
         if next != .mixer { highlightedStrip = nil }
         if animated {
@@ -193,15 +177,9 @@ final class DJModel: ObservableObject {
         } else {
             tab = next
         }
-        if isExpanded {
-            system.setVisible(prefs.systemGlance && next == .system, alertsEnabled: prefs.systemAlerts)
-        }
     }
 
-    /// Visible tabs: SYSTEM is omitted when the glance is off.
-    var visibleTabs: [PanelTab] {
-        PanelTab.allCases.filter { $0 != .system || prefs.systemGlance }
-    }
+    var visibleTabs: [PanelTab] { PanelTab.allCases }
 
     /// From a HOME card: MIXER with that strip pointed out.
     func showStrip(_ id: String) {
@@ -249,22 +227,12 @@ final class DJModel: ObservableObject {
         guard let peek else { return }
         switch action {
         case .ignore:
-            if let bundleID = peek.bundleID {
-                system.ignoreAlert(bundleID: bundleID)
-            }
-            dismissPeek()
-        case .quit:
-            if let bundleID = peek.bundleID {
-                system.quit(bundleID: bundleID, force: false)
-            }
             dismissPeek()
         case .switchBack:
             if let uid = peek.previousOutputUID {
                 systemAudio?.setDefaultOutput(uid: uid)
             }
             dismissPeek()
-        case .openSystem:
-            open(.system)
         }
     }
 
@@ -346,7 +314,6 @@ final class DJModel: ObservableObject {
             audio.setVolume(0)
         }
         now.togglePlay()
-        // Pause Spotify/Music if still going.
         if now.entry?.isPlaying == true { now.togglePlay() }
         sleepRemaining = nil
         sleepLabel = nil
@@ -430,7 +397,6 @@ final class DJModel: ObservableObject {
     func applyVolumeLimitIfNeeded() {
         guard prefs.volumeLimitEnabled, let audio = systemAudio else { return }
         if prefs.volumeLimitHeadphonesOnly {
-            // Headphones / Bluetooth / AirPlay: transport or symbol heuristic.
             let output = audio.outputName.lowercased()
             let symbol = audio.outputSymbol
             let headphones = symbol.contains("headphone") || symbol.contains("airpods")
@@ -442,13 +408,5 @@ final class DJModel: ObservableObject {
         if audio.volume > cap + 0.01 {
             audio.setVolume(cap)
         }
-    }
-
-    private func wireSystemAlerts() {
-        system.onAlert = { [weak self] peek in
-            self?.showPeek(peek)
-        }
-        system.setVisible(false, alertsEnabled: prefs.systemAlerts)
-        system.prefs = prefs
     }
 }

@@ -1,7 +1,6 @@
 /* Notch DJ, Deutsch. Prüfen mit scripts/extract-strings.py --check. */
 
 "%@ has a dark look only." = "%@ gibt es nur dunkel.";
-"%@% CPU" = "%@ % CPU";
 "15 minutes" = "15 Minuten";
 "30 minutes" = "30 Minuten";
 "45 minutes" = "45 Minuten";
@@ -13,7 +12,6 @@
 "Accessibility is on" = "Bedienungshilfen sind an";
 "Activity" = "Aktivität";
 "AirPlay" = "AirPlay";
-"Alerts" = "Warnungen";
 "Allow" = "Erlauben";
 "Allow Audio Access" = "Audiozugriff erlauben";
 "Allow audio access" = "Audiozugriff erlauben";
@@ -31,13 +29,9 @@
 "Auto-ducking" = "Auto-Ducking";
 "Back" = "Zurück";
 "Based on NotchBar by srisanthosh. Notch DJ is free software under the GNU GPL, version 3." = "Basiert auf NotchBar von srisanthosh. Notch DJ ist freie Software unter der GNU GPL, Version 3.";
-"CPU" = "CPU";
-"CPU threshold" = "CPU-Schwellwert";
-"CPU, memory, thermal state and top processes. Samples only while the tab is open, or every 5 seconds when alerts are on." = "CPU, Speicher, Temperaturzustand und Top-Prozesse. Misst nur bei offenem Tab, oder alle 5 Sekunden wenn Warnungen an sind.";
 "CUE" = "CUE";
 "CUT" = "CUT";
 "Camera in use" = "Kamera in Gebrauch";
-"Cancel" = "Abbrechen";
 "Cancel timer" = "Timer abbrechen";
 "Cap at" = "Deckelung bei";
 "Center" = "Mitte";
@@ -54,11 +48,9 @@
 "Compact" = "Kompakt";
 "Continue" = "Weiter";
 "Control other apps with the media keys" = "Andere Apps mit den Medientasten steuern";
-"Cool" = "Kühl";
 "Copy" = "Kopieren";
 "Couldn't change %@. %@ It's back at normal volume." = "%@ konnte nicht geändert werden. %@ Die App spielt wieder in normaler Lautstärke.";
 "Count calls in the browser, such as Meet" = "Anrufe im Browser mitzählen, etwa Meet";
-"Critical" = "Kritisch";
 "Crossfader" = "Crossfader";
 "Crossfader curve" = "Crossfader-Kurve";
 "Cue" = "Cue";
@@ -79,10 +71,7 @@
 "Extras" = "Extras";
 "FILTER" = "FILTER";
 "Faders, decks and meters are ready." = "Fader, Decks und Pegelanzeigen sind bereit.";
-"Fair" = "Mild";
-"For" = "Für";
 "For now playing: pipx install pyatv; atvremote wizard" = "Für Now Playing: pipx install pyatv; atvremote wizard";
-"Force Quit" = "Sofort beenden";
 "GAIN" = "GAIN";
 "GPLv3" = "GPLv3";
 "General" = "Allgemein";
@@ -93,7 +82,6 @@
 "Hardware Black" = "Hardware Black";
 "Hear only this deck" = "Nur dieses Deck hören";
 "HomePod" = "HomePod";
-"Hot" = "Heiß";
 "Ignore" = "Ignorieren";
 "K.O." = "K.O.";
 "KILL" = "KILL";
@@ -116,8 +104,6 @@
 "Master volume" = "Master-Lautstärke";
 "Matte black, white legends and amber LED rings, laid out like a club mixer." = "Mattschwarz, weiße Beschriftung und bernsteinfarbene LED-Ringe, aufgebaut wie ein Clubmixer.";
 "Media keys" = "Medientasten";
-"Memory" = "Speicher";
-"Memory pressure" = "Speicherdruck";
 "Menu bar" = "Menüleiste";
 "Menu bar icon" = "Symbol in der Menüleiste";
 "Microphone" = "Mikrofon";
@@ -136,7 +122,6 @@
 "No app is playing" = "Keine App spielt";
 "No audio arrived from the tap." = "Vom Tap kam kein Audio an.";
 "None" = "Keine";
-"Normal" = "Normal";
 "Not Now" = "Nicht jetzt";
 "Not asked yet" = "Noch nicht gefragt";
 "Notch DJ Settings" = "Notch DJ Einstellungen";
@@ -180,7 +165,6 @@
 "Position" = "Position";
 "Preview of %@" = "Vorschau von %@";
 "Previous" = "Vorheriger";
-"Quit" = "Beenden";
 "Quit Notch DJ" = "Notch DJ beenden";
 "Recent" = "Zuletzt";
 "Regular" = "Normal";
@@ -188,18 +172,14 @@
 "Reset All" = "Alle zurücksetzen";
 "Reset All Apps" = "Alle Apps zurücksetzen";
 "SMOOTH" = "SMOOTH";
-"SYSTEM" = "SYSTEM";
-"Samples appear while this tab is open." = "Messwerte erscheinen, während dieser Tab offen ist.";
 "Saved levels apply when you move a fader." = "Gespeicherte Pegel gelten, sobald du einen Fader bewegst.";
 "Select All" = "Alles auswählen";
 "Settings" = "Einstellungen";
 "Settings…" = "Einstellungen …";
-"Show" = "Zeigen";
 "Show Onboarding…" = "Einführung zeigen …";
 "Show live activity in the closed notch" = "Live-Aktivität in der geschlossenen Notch zeigen";
 "Show silent apps" = "Stille Apps zeigen";
 "Show silent apps in MIXER" = "Stille Apps im MIXER zeigen";
-"Show the SYSTEM tab" = "SYSTEM-Tab zeigen";
 "Shows this app in the mixer" = "Zeigt diese App im Mixer";
 "Silent" = "Still";
 "Size" = "Größe";
@@ -240,7 +220,6 @@
 "Turn on media keys in Settings › Extras to control this app." = "Schalte die Medientasten unter Einstellungen › Extras ein, um diese App zu steuern.";
 "Two apps on two decks with EQ, filter and a crossfader. Pick a look in Settings." = "Zwei Apps auf zwei Decks mit EQ, Filter und Crossfader. Den Look wählst du in den Einstellungen.";
 "Two platters with live level history and a big crossfader." = "Zwei Plattenteller mit Live-Pegelverlauf und großem Crossfader.";
-"Unknown" = "Unbekannt";
 "Use global shortcuts" = "Globale Kurzbefehle verwenden";
 "Uses Core Audio process info. No extra permission. Bars are a quiet animation, not real levels." = "Nutzt Core-Audio-Prozessinfos. Keine Extra-Freigabe. Die Balken sind eine ruhige Animation, keine echten Pegel.";
 "VOL" = "VOL";
@@ -248,10 +227,6 @@
 "Volume" = "Lautstärke";
 "Volume memory" = "Lautstärke merken";
 "Waiting for now playing…" = "Warte auf Now Playing …";
-"Warm" = "Warm";
-"Warn about busy processes" = "Vor auslastenden Prozessen warnen";
-"Warn on critical memory pressure" = "Bei kritischem Speicherdruck warnen";
-"Warning" = "Warnung";
 "Welcome to Notch DJ" = "Willkommen bei Notch DJ";
 "What's playing, the master volume and your output. Every app that makes sound, with a meter and mute." = "Was gerade läuft, die Master-Lautstärke und deine Ausgabe. Jede App mit Ton, mit Pegelanzeige und Stummschalter.";
 "Window" = "Fenster";

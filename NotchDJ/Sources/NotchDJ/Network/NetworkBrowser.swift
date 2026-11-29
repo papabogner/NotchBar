@@ -135,7 +135,10 @@ final class NetworkBrowser {
             return lower.contains("sonos") ? .sonos : .airPlay
         }
         if lower.contains("homepod") { return .homePod }
-        if lower.contains("apple tv") || lower.contains("appletv") { return .appleTV }
+        // "Wohnzimmer TV", "Apple TV", "Bedroom Apple TV", …
+        if lower.contains("apple tv") || lower.contains("appletv") || lower.hasSuffix(" tv") {
+            return .appleTV
+        }
         // Companion Link is shared by Apple TV, HomePod and some Macs. Prefer Apple TV only
         // when the name already says so; otherwise treat it as AirPlay until mediaremotetv appears.
         if type == "_companion-link._tcp" {
@@ -149,8 +152,13 @@ final class NetworkBrowser {
     private static func remoteID(from metadata: NWBrowser.Result.Metadata) -> String? {
         guard case let .bonjour(txt) = metadata else { return nil }
         // pyatv and Apple devices publish several identifier keys across service types.
-        for key in ["Unique Identifier", "uniqueid", "deviceid", "di", "id"] {
-            if let value = txt[key], !value.isEmpty { return value }
+        for key in ["Unique Identifier", "uniqueid", "deviceid", "di", "id", "si"] {
+            if let value = txt[key], !value.isEmpty {
+                // Strip separators so values match pyatv identifiers like DEC1A54C2EB3.
+                let compact = value.replacingOccurrences(of: ":", with: "")
+                    .replacingOccurrences(of: "-", with: "")
+                return compact.isEmpty ? value : compact
+            }
         }
         return nil
     }

@@ -43,11 +43,6 @@ final class DJPreferences: ObservableObject {
         static let sourcePeeks = "sourcePeeks"
         static let animateBars = "animateLevelBars"
         static let privacyIndicators = "privacyIndicators"
-        static let systemGlance = "systemGlance"
-        static let systemAlerts = "systemAlerts"
-        static let cpuAlertPercent = "cpuAlertPercent"
-        static let cpuAlertSeconds = "cpuAlertSeconds"
-        static let memoryAlerts = "memoryPressureAlerts"
         static let outputToasts = "outputToasts"
         static let volumeLimit = "volumeLimit"
         static let volumeLimitValue = "volumeLimitValue"
@@ -92,24 +87,6 @@ final class DJPreferences: ObservableObject {
         didSet { store(privacyIndicators, Key.privacyIndicators) }
     }
 
-    // MARK: System glance
-
-    @Published var systemGlance: Bool {
-        didSet { store(systemGlance, Key.systemGlance) }
-    }
-    @Published var systemAlerts: Bool {
-        didSet { store(systemAlerts, Key.systemAlerts) }
-    }
-    @Published var cpuAlertPercent: Int {
-        didSet { store(cpuAlertPercent, Key.cpuAlertPercent) }
-    }
-    @Published var cpuAlertSeconds: Int {
-        didSet { store(cpuAlertSeconds, Key.cpuAlertSeconds) }
-    }
-    @Published var memoryPressureAlerts: Bool {
-        didSet { store(memoryPressureAlerts, Key.memoryAlerts) }
-    }
-
     // MARK: Extras
 
     @Published var outputToasts: Bool {
@@ -145,11 +122,6 @@ final class DJPreferences: ObservableObject {
             sourcePeeks = true
             animateLevelBars = true
             privacyIndicators = true
-            systemGlance = true
-            systemAlerts = true
-            cpuAlertPercent = 80
-            cpuAlertSeconds = 60
-            memoryPressureAlerts = true
             outputToasts = true
             volumeLimitEnabled = false
             volumeLimitValue = 0.7
@@ -169,11 +141,6 @@ final class DJPreferences: ObservableObject {
         sourcePeeks = suite.object(forKey: Key.sourcePeeks) as? Bool ?? true
         animateLevelBars = suite.object(forKey: Key.animateBars) as? Bool ?? true
         privacyIndicators = suite.object(forKey: Key.privacyIndicators) as? Bool ?? true
-        systemGlance = suite.object(forKey: Key.systemGlance) as? Bool ?? true
-        systemAlerts = suite.object(forKey: Key.systemAlerts) as? Bool ?? true
-        cpuAlertPercent = suite.object(forKey: Key.cpuAlertPercent) as? Int ?? 80
-        cpuAlertSeconds = suite.object(forKey: Key.cpuAlertSeconds) as? Int ?? 60
-        memoryPressureAlerts = suite.object(forKey: Key.memoryAlerts) as? Bool ?? true
         outputToasts = suite.object(forKey: Key.outputToasts) as? Bool ?? true
         volumeLimitEnabled = suite.object(forKey: Key.volumeLimit) as? Bool ?? false
         volumeLimitValue = suite.object(forKey: Key.volumeLimitValue) as? Double ?? 0.7
@@ -181,7 +148,6 @@ final class DJPreferences: ObservableObject {
         systemIsDark = Self.readSystemDark()
         let prefs = self
         appearanceObservation = NSApp.observe(\.effectiveAppearance, options: [.new]) { _, _ in
-            // AppKit changes the appearance on the main thread.
             MainActor.assumeIsolated { prefs.systemAppearanceChanged() }
         }
     }

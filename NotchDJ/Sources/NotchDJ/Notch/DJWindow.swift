@@ -33,7 +33,6 @@ final class DJWindow {
             .environmentObject(model.permissions)
             .environmentObject(model.network)
             .environmentObject(model.activity)
-            .environmentObject(model.system)
         let host = FirstMouseHostingView(rootView: root)
         host.sizingOptions = []
         host.frame = NSRect(origin: .zero, size: Self.canvas)

@@ -18,7 +18,6 @@ let package = Package(
                 .linkedFramework("Carbon"),
                 .linkedFramework("ServiceManagement"),
                 .linkedFramework("CoreMediaIO"),
-                .linkedFramework("IOKit"),
                 .linkedFramework("Network")
             ]
         )

@@ -12,6 +12,7 @@ final class NetworkDevices: ObservableObject {
     private let browser = NetworkBrowser()
     private var panelVisible = false
     private var pollTask: Task<Void, Never>?
+    private var scannedOnce = false
     private var isPreview = false
 
     init(preview: [NetworkDevice]? = nil) {
@@ -33,6 +34,7 @@ final class NetworkDevices: ObservableObject {
         if visible {
             AppleTVRemote.refreshAvailability()
             pyatvAvailable = AppleTVRemote.isAvailable
+            scannedOnce = false
             browser.start()
             publishBrowser()
             startPolling()
@@ -46,10 +48,9 @@ final class NetworkDevices: ObservableObject {
     func playPause(_ device: NetworkDevice) {
         guard !isPreview, device.isAppleTV else { return }
         let name = device.name
-        let id = device.remoteID
+        let id = resolvedID(for: device)
         Task.detached(priority: .userInitiated) {
             _ = AppleTVRemote.playPause(name: name, id: id)
-            // Refresh soon so the row reflects the new state.
             try? await Task.sleep(for: .milliseconds(400))
             let playing = AppleTVRemote.playing(name: name, id: id)
             await MainActor.run { [weak self] in
@@ -60,7 +61,6 @@ final class NetworkDevices: ObservableObject {
 
     private func publishBrowser() {
         let next = browser.devices()
-        // Keep any cached now-playing while Bonjour reshuffles.
         let previous = Dictionary(uniqueKeysWithValues: devices.map { ($0.id, $0.playing) })
         devices = next.map { device in
             var copy = device
@@ -96,17 +96,28 @@ final class NetworkDevices: ObservableObject {
     }
 
     private func refreshAppleTVs() async {
+        if !scannedOnce {
+            scannedOnce = true
+            await Task.detached(priority: .utility) {
+                AppleTVRemote.refreshScan()
+            }.value
+        }
         let targets = devices.filter(\.isAppleTV)
         guard !targets.isEmpty else { return }
         for device in targets {
             if Task.isCancelled || !panelVisible { return }
             let name = device.name
-            let id = device.remoteID
+            let id = resolvedID(for: device)
             let playing = await Task.detached(priority: .utility) {
                 AppleTVRemote.playing(name: name, id: id)
             }.value
             applyPlaying(name: name, playing: playing)
         }
+    }
+
+    private func resolvedID(for device: NetworkDevice) -> String? {
+        if let id = device.remoteID, !id.isEmpty { return id }
+        return nil // AppleTVRemote falls back to its scan cache, then --name.
     }
 
     private func applyPlaying(name: String, playing: AppleTVPlaying?) {

@@ -26,8 +26,7 @@ Notch DJ is based on [NotchBar by srisanthosh](https://github.com/srisanthosh/No
   - **On the network:** AirPlay speakers, Apple TV, HomePod, Chromecast and Sonos via Bonjour. With [pyatv](https://pyatv.dev) (`pipx install pyatv; atvremote wizard`) an Apple TV can also show now-playing and play/pause.
 - **MIXER** has a channel strip per app, with a fader up to 150 %, a meter, mute, solo and its own output device. The master strip is pinned on the right.
 - **DJ** puts two apps on two decks, with HI / MID / LOW EQ (with kill), a filter, gain, CUE and a crossfader with SMOOTH, DIP and CUT curves.
-- **SYSTEM** (optional glance): CPU, memory pressure, thermal state, battery, and top processes with Quit. Alerts peek from the notch when a process stays hot or memory pressure turns critical.
-- **Closed notch:** live app icon / artwork and animated bars while anything plays; optional mic and camera dots; short peeks for new sources, output changes and alerts.
+- **Closed notch:** live app icon / artwork and animated bars while anything plays; optional mic and camera dots; short peeks for new sources, output changes and notices.
 - **Five looks for DJ:** Studio (light or dark, in your accent color), K.O., Hardware Black, Club (spinning platters) and Minimal. Switch from the panel's top bar or in Settings › Appearance. Every look has the same controls.
 - **Three panel sizes:** Compact, Regular and Large. The panel also shrinks to fit smaller screens.
 - **Extras:** output-change toast with Switch back, sleep timer (notch / menu-bar menu), optional volume limit (headphones only if you want).
@@ -42,7 +41,7 @@ Notch DJ is based on [NotchBar by srisanthosh](https://github.com/srisanthosh/No
 - **Keyboard:** ⌃⌥N opens or closes the panel. ⌃⌥M opens MIXER, then switches between MIXER and DJ.
 - **Onboarding** on first launch, which you can run again from Settings.
 - **Languages:** English and German.
-- **Quiet when idle:** no meters, taps, Bonjour browse or SYSTEM sampling while the panel is closed. Activity uses Core Audio listeners only; SYSTEM alerts may sample every 5 s when enabled.
+- **Quiet when idle:** no meters, taps or Bonjour browse while the panel is closed. Activity uses Core Audio listeners only.
 
 ## Requirements
 
@@ -90,7 +89,7 @@ Notch DJ never asks for a permission at launch. It checks quietly and only asks 
 | **Local Network** | HOME network card (Bonjour) | The first time you open the panel after install |
 | **Accessibility** (optional) | Media keys for other players | When you turn on media keys in Settings › Extras |
 
-Activity (which apps play or use the mic), camera-in-use, SYSTEM stats and process Quit use public APIs and need no extra TCC prompt. Apple TV now-playing needs [pyatv](https://pyatv.dev) installed separately; Notch DJ does not ship it.
+Activity (which apps play or use the mic) and camera-in-use use public APIs and need no extra TCC prompt. Apple TV now-playing needs [pyatv](https://pyatv.dev) installed separately (`~/.local/bin/atvremote` or Homebrew); Notch DJ launches it by absolute path and does not ship it.
 
 **What System Audio Recording means here:** to change one app's volume, Notch DJ taps that app's audio with Core Audio, processes it live, and plays it back. The audio is never recorded, stored or sent anywhere. macOS shows the purple recording indicator in the menu bar while a tap is active.
 

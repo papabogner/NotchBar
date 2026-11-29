@@ -31,7 +31,8 @@ final class PreviewStage: ObservableObject {
         prefs = DJPreferences(preview: .studio)
         permissions = PermissionCenter(preview: .authorized)
         network = NetworkDevices(preview: [
-            NetworkDevice(name: "Wohnzimmer", kind: .appleTV, serviceTypes: ["_mediaremotetv._tcp"],
+            NetworkDevice(name: "Wohnzimmer TV", kind: .appleTV, serviceTypes: ["_mediaremotetv._tcp"],
+                          remoteID: "DEC1A54C2EB3",
                           playing: AppleTVPlaying(title: "Midnight City", artist: "M83", app: "TV", isPlaying: true)),
             NetworkDevice(name: "Kitchen", kind: .homePod, serviceTypes: ["_airplay._tcp"]),
         ])

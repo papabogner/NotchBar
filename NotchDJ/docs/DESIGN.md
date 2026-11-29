@@ -6,7 +6,7 @@ Short spec for v0.3. Code follows this document; change both together.
 
 - **Flat and native.** SF Pro and SF Mono, SF Symbols, system controls in windows. Vibrancy only where macOS uses it (Settings, Onboarding). No glass, no depth gradients, no 3D.
 - **Teenage Engineering influence.** Monochrome with one accent, an 8 pt grid, small caps labels (10 pt, +0.6 tracking), mono numerals for every value.
-- **Quiet when idle.** No meters, process taps, Bonjour browse or SYSTEM sampling while the panel is closed. Core Audio activity listeners may run so the closed notch can show live sources. Optional SYSTEM alerts sample every 5 s. Closed-notch bars use Core Animation only while audio is playing, and respect Reduce Motion and Low Power Mode.
+- **Quiet when idle.** No meters, process taps or Bonjour browse while the panel is closed. Core Audio activity listeners may run so the closed notch can show live sources. Closed-notch bars use Core Animation only while audio is playing, and respect Reduce Motion and Low Power Mode.
 - **Audio off the main thread.** The UI sends snapshots to the engine queue and reads atomics back. It never calls Core Audio tap APIs.
 
 ## Information architecture
@@ -17,8 +17,7 @@ Closed notch ──hover 0.25 s / click / ⌃⌥N──▶ Panel
 Panel
  ├─ HOME    now playing · master · now on this Mac · on the network
  ├─ MIXER   one strip per app · master strip
- ├─ DJ      two decks + crossfader, laid out by the template
- └─ SYSTEM  CPU · memory · thermal · battery · top processes (icon tab)
+ └─ DJ      two decks + crossfader, laid out by the template
     Top bar    tabs left of the notch · template picker + settings right of it
 Windows     Onboarding (first run, re-run from Settings) · Settings
 Menu bar    icon: Automatic (Macs without a notch) / Always / Never
@@ -48,7 +47,6 @@ Menu bar    icon: Automatic (Macs without a notch) / Always / Never
   - **Master:** a knob with a stereo meter, mute, and the output device menu.
   - **Now on this Mac:** playing, mic and recent sources. Clicking a row opens MIXER with that strip highlighted. Jump buttons for MIXER and DJ sit underneath.
   - **On the network:** horizontal chips for Bonjour devices; Apple TV can show pyatv now-playing.
-- **SYSTEM:** CPU sparkline, memory and pressure, thermal, battery/watts, top 5 by CPU and by memory with Quit / Force Quit.
 - **MIXER** shows strips for the playing apps, or every audio app when "Show silent apps" is on. The strips scroll horizontally, and the master strip is pinned on the right.
   - Each strip has an icon, a name, a value, a fader with a meter, M (mute), S (solo) and an output menu.
 - **DJ** uses the template's layout. Every template has decks A and B (Minimal has A only), channel volume, CUE (solo) and a crossfader with SMOOTH, DIP and CUT curves (not in Minimal).
@@ -90,8 +88,7 @@ Menu bar    icon: Automatic (Macs without a notch) / Always / Never
 
 - Closed + idle: event-driven Core Audio / CMIO listeners only. No timers.
 - Closed + audio: CA bar animation; no SwiftUI TimelineView.
-- Panel open: existing 30 fps meters when authorized; Bonjour browsers on; Apple TV poll 5 s if pyatv exists; SYSTEM 1 Hz on that tab.
-- SYSTEM alerts on, tab closed: one sample every 5 s.
+- Panel open: existing 30 fps meters when authorized; Bonjour browsers on; Apple TV poll 5 s if pyatv exists (plus one `atvremote scan` per open).
 | Onboarding | notch grows into the wordmark, letters stagger 45 ms; steps fade and scale from 98 % | fade only |
 
 Idle budget: no timers while the panel is closed. Meter-only taps are removed 2 s after the panel closes.

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, appearance, audio, system, extras, about
+    case general, appearance, audio, extras, about
     var id: String { rawValue }
 }
 
@@ -49,7 +49,6 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             .environmentObject(model.permissions)
             .environmentObject(model.network)
             .environmentObject(model.activity)
-            .environmentObject(model.system)
         let controller = NSHostingController(rootView: root)
         let window = NSWindow(contentViewController: controller)
         window.title = String(localized: "Notch DJ Settings")
