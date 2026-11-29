@@ -72,6 +72,47 @@ final class StatusItemController: NSObject {
         let menu = NSMenu()
         add(menu, String(localized: "Open Notch DJ"), #selector(openPanel))
         menu.addItem(.separator())
+
+        let output = NSMenuItem(title: String(localized: "Output"), action: nil, keyEquivalent: "")
+        let outputMenu = NSMenu()
+        model.mixer.refreshOutputChoices()
+        let current = model.mixer.currentOutputUID()
+        for device in model.mixer.outputDevices() {
+            let item = NSMenuItem(title: device.name, action: #selector(selectOutput(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = device.uid
+            item.state = device.uid == current ? .on : .off
+            outputMenu.addItem(item)
+        }
+        output.submenu = outputMenu
+        menu.addItem(output)
+
+        let sleep = NSMenuItem(title: String(localized: "Sleep timer"), action: nil, keyEquivalent: "")
+        let sleepMenu = NSMenu()
+        for (title, minutes) in [
+            (String(localized: "15 minutes"), 15),
+            (String(localized: "30 minutes"), 30),
+            (String(localized: "45 minutes"), 45),
+            (String(localized: "60 minutes"), 60),
+        ] {
+            let item = NSMenuItem(title: title, action: #selector(sleepMinutes(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = minutes
+            sleepMenu.addItem(item)
+        }
+        let end = NSMenuItem(title: String(localized: "End of track"), action: #selector(sleepEndOfTrack), keyEquivalent: "")
+        end.target = self
+        sleepMenu.addItem(end)
+        if model.sleepRemaining != nil {
+            sleepMenu.addItem(.separator())
+            let cancel = NSMenuItem(title: String(localized: "Cancel timer"), action: #selector(cancelSleep), keyEquivalent: "")
+            cancel.target = self
+            sleepMenu.addItem(cancel)
+        }
+        sleep.submenu = sleepMenu
+        menu.addItem(sleep)
+
+        menu.addItem(.separator())
         add(menu, String(localized: "Settings…"), #selector(openSettings))
         add(menu, String(localized: "Show Onboarding…"), #selector(openOnboarding))
         menu.addItem(.separator())
@@ -90,4 +131,11 @@ final class StatusItemController: NSObject {
     @objc private func openPanel() { model.open() }
     @objc private func openSettings() { model.showSettings() }
     @objc private func openOnboarding() { model.showOnboarding() }
+    @objc private func selectOutput(_ sender: NSMenuItem) {
+        guard let uid = sender.representedObject as? String else { return }
+        model.mixer.setSystemOutput(uid: uid)
+    }
+    @objc private func sleepMinutes(_ sender: NSMenuItem) { model.startSleepTimer(minutes: sender.tag) }
+    @objc private func sleepEndOfTrack() { model.startSleepTimerEndOfTrack() }
+    @objc private func cancelSleep() { model.cancelSleepTimer() }
 }

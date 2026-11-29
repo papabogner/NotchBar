@@ -2,6 +2,29 @@
 
 All notable changes to Notch DJ. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.3.0
+
+Live awareness of what is making sound, a SYSTEM glance, network devices on HOME, and a few extras.
+
+### Added
+
+- **Closed-notch live activity:** the wings show the active app's icon (or Music/Spotify artwork) and animated level bars whenever any app is producing sound. A count badge appears when several apps play. Optional mic and camera privacy dots. Configurable in Settings › General › Activity.
+- **Source peeks:** when a new app starts playing, the notch briefly expands with its name (skipped if that app is frontmost, with a cooldown).
+- **HOME › Now on this Mac:** playing apps, mic users and recently heard sources, sorted by activity. Click jumps to MIXER.
+- **HOME › On the network:** Bonjour discovery of AirPlay, Apple TV, HomePod, Chromecast and Sonos while the panel is open. Optional `atvremote` (pyatv) bridge for Apple TV now-playing and play/pause.
+- **SYSTEM tab:** CPU (with sparkline), memory pressure, thermal state, battery/watts, and top processes by CPU and memory with Quit / Force Quit. Icon-only tab. Off by default via Settings › System if you want it gone.
+- **System alerts:** a process above the CPU threshold for a set duration, or critical memory pressure, shows a peek with Quit / Ignore.
+- **Output toast** with Switch back when the default device changes (for example headphones).
+- **Sleep timer** in the notch and menu-bar menus: 15 / 30 / 45 / 60 minutes or end of track.
+- **Volume limit**, optionally headphones only.
+- Local Network usage description and Bonjour service entries in Info.plist.
+
+### Changed
+
+- Activity monitoring starts at launch so the closed notch can react without opening the panel.
+- Level bars in the closed notch use Core Animation; SwiftUI does no per-frame work. They respect Reduce Motion and Low Power Mode.
+- "Quiet when closed" now means: no meters, no taps, no network browse, no system sampling — except the event-driven activity listeners and optional 5 s alert sampling.
+
 ## 0.2.0
 
 A new interface, built around a bigger panel and three views.

@@ -32,6 +32,8 @@ final class DJWindow {
             .environmentObject(model.prefs)
             .environmentObject(model.permissions)
             .environmentObject(model.network)
+            .environmentObject(model.activity)
+            .environmentObject(model.system)
         let host = FirstMouseHostingView(rootView: root)
         host.sizingOptions = []
         host.frame = NSRect(origin: .zero, size: Self.canvas)
@@ -55,7 +57,12 @@ final class DJWindow {
             MainActor.assumeIsolated { window.menuTracking(false) }
         })
         sensor.onEnter = { [weak self] in self?.startTracking(checkNow: true) }
-        Publishers.Merge3(model.objectWillChange, model.now.objectWillChange, model.prefs.objectWillChange)
+        Publishers.MergeMany(
+            model.objectWillChange.eraseToAnyPublisher(),
+            model.now.objectWillChange.eraseToAnyPublisher(),
+            model.prefs.objectWillChange.eraseToAnyPublisher(),
+            model.activity.objectWillChange.eraseToAnyPublisher()
+        )
             .sink { [weak self] _ in self?.queueSensorUpdate() }
             .store(in: &observers)
         model.$isExpanded.removeDuplicates().sink { [weak self] expanded in
@@ -183,7 +190,7 @@ final class DJWindow {
         } else if model.isExpanded && model.isHovering {
             model.isHovering = false
         }
-        if inside && !model.isExpanded && model.prefs.openOnHover {
+        if inside && !model.isExpanded && model.prefs.openOnHover && model.peek?.hasActions != true {
             scheduleHoverOpen()
         } else {
             hoverOpenWork?.cancel()

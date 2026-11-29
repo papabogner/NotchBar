@@ -861,13 +861,16 @@ final class AppVolumeMixer: ObservableObject {
 
     // MARK: Outputs
 
-    func outputDevices() -> [AudioDeviceChoice] { outputChoices }
+    func outputDevices() -> [AudioDeviceChoice] {
+        if outputChoices.isEmpty { refreshOutputChoices() }
+        return outputChoices
+    }
 
     /// The system default output, for the settings menu.
     func currentOutputUID() -> String { isPreview ? "" : systemAudio.currentOutputUID() }
 
     /// Reads the Core Audio device list once per output change, not on every redraw.
-    private func refreshOutputChoices() {
+    func refreshOutputChoices() {
         guard !isPreview else { return }
         let devices = systemAudio.outputDevices()
         if devices != outputChoices { outputChoices = devices }

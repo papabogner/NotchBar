@@ -16,6 +16,9 @@ struct SettingsView: View {
             AudioSettings()
                 .tabItem { SwiftUI.Label("Audio", systemImage: "waveform") }
                 .tag(SettingsTab.audio)
+            SystemSettings()
+                .tabItem { SwiftUI.Label("System", systemImage: "gauge.with.dots.needle.33percent") }
+                .tag(SettingsTab.system)
             ExtrasSettings()
                 .tabItem { SwiftUI.Label("Extras", systemImage: "sparkles") }
                 .tag(SettingsTab.extras)
@@ -51,6 +54,17 @@ private struct GeneralSettings: View {
                         Button("Open Login Items") { LoginItem.openSettings() }
                     }
                 }
+            }
+            Section {
+                Toggle("Show live activity in the closed notch", isOn: $prefs.activityInNotch)
+                Toggle("Peek when a new app starts playing", isOn: $prefs.sourcePeeks)
+                Toggle("Animate level bars", isOn: $prefs.animateLevelBars)
+                Toggle("Microphone and camera indicators", isOn: $prefs.privacyIndicators)
+            } header: {
+                Text("Activity")
+            } footer: {
+                Text("Uses Core Audio process info. No extra permission. Bars are a quiet animation, not real levels.")
+                    .foregroundStyle(.secondary)
             }
             Section("Keyboard") {
                 Toggle("Use global shortcuts", isOn: Binding(get: { hotkeys.isEnabled }, set: { hotkeys.setEnabled($0) }))
@@ -164,15 +178,100 @@ private struct AudioSettings: View {
     }
 }
 
+// MARK: System
+
+private struct SystemSettings: View {
+    @EnvironmentObject private var prefs: DJPreferences
+    @EnvironmentObject private var model: DJModel
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Show the SYSTEM tab", isOn: $prefs.systemGlance)
+                    .onChange(of: prefs.systemGlance) { _, on in
+                        if !on && model.tab == .system { model.select(.home) }
+                        model.system.setVisible(model.isExpanded && on && model.tab == .system,
+                                                alertsEnabled: prefs.systemAlerts)
+                    }
+            } footer: {
+                Text("CPU, memory, thermal state and top processes. Samples only while the tab is open, or every 5 seconds when alerts are on.")
+                    .foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Warn about busy processes", isOn: $prefs.systemAlerts)
+                    .onChange(of: prefs.systemAlerts) { _, on in
+                        model.system.setVisible(model.isExpanded && prefs.systemGlance && model.tab == .system,
+                                                alertsEnabled: on)
+                    }
+                LabeledContent("CPU threshold") {
+                    HStack {
+                        Slider(value: Binding(
+                            get: { Double(prefs.cpuAlertPercent) },
+                            set: { prefs.cpuAlertPercent = Int($0.rounded()) }
+                        ), in: 50...200, step: 5)
+                        .frame(width: 140)
+                        Text(verbatim: "\(prefs.cpuAlertPercent)%")
+                            .monospacedDigit()
+                            .frame(width: 44, alignment: .trailing)
+                    }
+                }
+                LabeledContent("For") {
+                    HStack {
+                        Slider(value: Binding(
+                            get: { Double(prefs.cpuAlertSeconds) },
+                            set: { prefs.cpuAlertSeconds = Int($0.rounded()) }
+                        ), in: 15...180, step: 15)
+                        .frame(width: 140)
+                        Text(verbatim: "\(prefs.cpuAlertSeconds)s")
+                            .monospacedDigit()
+                            .frame(width: 44, alignment: .trailing)
+                    }
+                }
+                Toggle("Warn on critical memory pressure", isOn: $prefs.memoryPressureAlerts)
+            } header: {
+                Text("Alerts")
+            }
+            .disabled(!prefs.systemGlance && !prefs.systemAlerts)
+        }
+        .formStyle(.grouped)
+    }
+}
+
 // MARK: Extras
 
 private struct ExtrasSettings: View {
     @EnvironmentObject private var mixer: AppVolumeMixer
     @EnvironmentObject private var prefs: DJPreferences
     @EnvironmentObject private var permissions: PermissionCenter
+    @EnvironmentObject private var model: DJModel
 
     var body: some View {
         Form {
+            Section {
+                Toggle("Toast when the output device changes", isOn: $prefs.outputToasts)
+                Toggle("Limit maximum volume", isOn: $prefs.volumeLimitEnabled)
+                    .onChange(of: prefs.volumeLimitEnabled) { _, _ in model.applyVolumeLimitIfNeeded() }
+                Group {
+                    LabeledContent("Cap at") {
+                        HStack {
+                            Slider(value: $prefs.volumeLimitValue, in: 0.3...1.0, step: 0.05)
+                                .frame(width: 140)
+                                .onChange(of: prefs.volumeLimitValue) { _, _ in model.applyVolumeLimitIfNeeded() }
+                            Text(verbatim: "\(Int((prefs.volumeLimitValue * 100).rounded()))%")
+                                .monospacedDigit()
+                                .frame(width: 44, alignment: .trailing)
+                        }
+                    }
+                    Toggle("Only when headphones are connected", isOn: $prefs.volumeLimitHeadphonesOnly)
+                        .onChange(of: prefs.volumeLimitHeadphonesOnly) { _, _ in model.applyVolumeLimitIfNeeded() }
+                }
+                .disabled(!prefs.volumeLimitEnabled)
+            } header: {
+                Text("Output")
+            } footer: {
+                Text("The sleep timer is in the notch menu: right-click the notch or the menu bar icon.")
+                    .foregroundStyle(.secondary)
+            }
             Section {
                 Toggle("Remember each app's volume",
                        isOn: Binding(get: { mixer.autoApply }, set: { mixer.setAutoApply($0) }))

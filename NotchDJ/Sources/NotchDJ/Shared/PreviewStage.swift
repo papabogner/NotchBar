@@ -35,6 +35,7 @@ final class PreviewStage: ObservableObject {
                           playing: AppleTVPlaying(title: "Midnight City", artist: "M83", app: "TV", isPlaying: true)),
             NetworkDevice(name: "Kitchen", kind: .homePod, serviceTypes: ["_airplay._tcp"]),
         ])
-        model = DJModel(mixer: mixer, now: now, prefs: prefs, permissions: permissions, network: network)
+        model = DJModel(mixer: mixer, now: now, prefs: prefs, permissions: permissions, network: network,
+                        preview: true)
     }
 }

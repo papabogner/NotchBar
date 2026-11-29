@@ -39,6 +39,19 @@ final class DJPreferences: ObservableObject {
         static let menuBarMode = "menuBarMode"
         static let mediaKeys = "mediaKeys"
         static let onboarding = "onboardingCompleted"
+        static let activityInNotch = "activityInNotch"
+        static let sourcePeeks = "sourcePeeks"
+        static let animateBars = "animateLevelBars"
+        static let privacyIndicators = "privacyIndicators"
+        static let systemGlance = "systemGlance"
+        static let systemAlerts = "systemAlerts"
+        static let cpuAlertPercent = "cpuAlertPercent"
+        static let cpuAlertSeconds = "cpuAlertSeconds"
+        static let memoryAlerts = "memoryPressureAlerts"
+        static let outputToasts = "outputToasts"
+        static let volumeLimit = "volumeLimit"
+        static let volumeLimitValue = "volumeLimitValue"
+        static let volumeLimitHeadphonesOnly = "volumeLimitHeadphonesOnly"
     }
 
     @Published var panelSize: PanelSize {
@@ -63,6 +76,55 @@ final class DJPreferences: ObservableObject {
     @Published var onboardingCompleted: Bool {
         didSet { store(onboardingCompleted, Key.onboarding) }
     }
+
+    // MARK: Activity (v0.3)
+
+    @Published var activityInNotch: Bool {
+        didSet { store(activityInNotch, Key.activityInNotch) }
+    }
+    @Published var sourcePeeks: Bool {
+        didSet { store(sourcePeeks, Key.sourcePeeks) }
+    }
+    @Published var animateLevelBars: Bool {
+        didSet { store(animateLevelBars, Key.animateBars) }
+    }
+    @Published var privacyIndicators: Bool {
+        didSet { store(privacyIndicators, Key.privacyIndicators) }
+    }
+
+    // MARK: System glance
+
+    @Published var systemGlance: Bool {
+        didSet { store(systemGlance, Key.systemGlance) }
+    }
+    @Published var systemAlerts: Bool {
+        didSet { store(systemAlerts, Key.systemAlerts) }
+    }
+    @Published var cpuAlertPercent: Int {
+        didSet { store(cpuAlertPercent, Key.cpuAlertPercent) }
+    }
+    @Published var cpuAlertSeconds: Int {
+        didSet { store(cpuAlertSeconds, Key.cpuAlertSeconds) }
+    }
+    @Published var memoryPressureAlerts: Bool {
+        didSet { store(memoryPressureAlerts, Key.memoryAlerts) }
+    }
+
+    // MARK: Extras
+
+    @Published var outputToasts: Bool {
+        didSet { store(outputToasts, Key.outputToasts) }
+    }
+    @Published var volumeLimitEnabled: Bool {
+        didSet { store(volumeLimitEnabled, Key.volumeLimit) }
+    }
+    @Published var volumeLimitValue: Double {
+        didSet { store(volumeLimitValue, Key.volumeLimitValue) }
+    }
+    @Published var volumeLimitHeadphonesOnly: Bool {
+        didSet { store(volumeLimitHeadphonesOnly, Key.volumeLimitHeadphonesOnly) }
+    }
+
     @Published private(set) var systemIsDark: Bool
 
     private let isPreview: Bool
@@ -79,6 +141,19 @@ final class DJPreferences: ObservableObject {
             menuBarMode = .automatic
             mediaKeys = false
             onboardingCompleted = true
+            activityInNotch = true
+            sourcePeeks = true
+            animateLevelBars = true
+            privacyIndicators = true
+            systemGlance = true
+            systemAlerts = true
+            cpuAlertPercent = 80
+            cpuAlertSeconds = 60
+            memoryPressureAlerts = true
+            outputToasts = true
+            volumeLimitEnabled = false
+            volumeLimitValue = 0.7
+            volumeLimitHeadphonesOnly = true
             systemIsDark = dark
             return
         }
@@ -90,6 +165,19 @@ final class DJPreferences: ObservableObject {
         menuBarMode = MenuBarMode(rawValue: suite.string(forKey: Key.menuBarMode) ?? "") ?? .automatic
         mediaKeys = suite.object(forKey: Key.mediaKeys) as? Bool ?? false
         onboardingCompleted = suite.bool(forKey: Key.onboarding)
+        activityInNotch = suite.object(forKey: Key.activityInNotch) as? Bool ?? true
+        sourcePeeks = suite.object(forKey: Key.sourcePeeks) as? Bool ?? true
+        animateLevelBars = suite.object(forKey: Key.animateBars) as? Bool ?? true
+        privacyIndicators = suite.object(forKey: Key.privacyIndicators) as? Bool ?? true
+        systemGlance = suite.object(forKey: Key.systemGlance) as? Bool ?? true
+        systemAlerts = suite.object(forKey: Key.systemAlerts) as? Bool ?? true
+        cpuAlertPercent = suite.object(forKey: Key.cpuAlertPercent) as? Int ?? 80
+        cpuAlertSeconds = suite.object(forKey: Key.cpuAlertSeconds) as? Int ?? 60
+        memoryPressureAlerts = suite.object(forKey: Key.memoryAlerts) as? Bool ?? true
+        outputToasts = suite.object(forKey: Key.outputToasts) as? Bool ?? true
+        volumeLimitEnabled = suite.object(forKey: Key.volumeLimit) as? Bool ?? false
+        volumeLimitValue = suite.object(forKey: Key.volumeLimitValue) as? Double ?? 0.7
+        volumeLimitHeadphonesOnly = suite.object(forKey: Key.volumeLimitHeadphonesOnly) as? Bool ?? true
         systemIsDark = Self.readSystemDark()
         let prefs = self
         appearanceObservation = NSApp.observe(\.effectiveAppearance, options: [.new]) { _, _ in

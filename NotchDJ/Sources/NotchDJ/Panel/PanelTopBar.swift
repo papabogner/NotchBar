@@ -4,6 +4,8 @@ import SwiftUI
 /// A click on the notch itself closes the panel.
 struct PanelTopBar: View {
     @EnvironmentObject private var model: DJModel
+    @EnvironmentObject private var system: SystemMonitor
+    @EnvironmentObject private var prefs: DJPreferences
     @Environment(\.djTokens) private var tokens
     @Environment(\.panelMetrics) private var metrics
     @Namespace private var tabs
@@ -11,7 +13,7 @@ struct PanelTopBar: View {
     var body: some View {
         HStack(spacing: 0) {
             HStack(spacing: 2) {
-                ForEach(PanelTab.allCases) { tab in
+                ForEach(model.visibleTabs) { tab in
                     tabButton(tab)
                 }
             }
@@ -23,6 +25,12 @@ struct PanelTopBar: View {
                 .accessibilityLabel(Text("Close"))
                 .accessibilityAddTraits(.isButton)
             HStack(spacing: 4) {
+                if let label = model.sleepLabel {
+                    Text(label)
+                        .font(.system(size: 10, weight: .medium, design: tokens.textDesign))
+                        .foregroundStyle(tokens.headerText.opacity(0.7))
+                        .lineLimit(1)
+                }
                 TemplateMenu()
                 IconButton(systemName: "gearshape", help: String(localized: "Settings")) { model.showSettings() }
             }
@@ -40,23 +48,32 @@ struct PanelTopBar: View {
         return Button {
             model.select(tab)
         } label: {
-            Text(tab.title)
-                .font(.system(size: 11, weight: .semibold, design: tokens.textDesign))
-                .tracking(0.8)
-                .foregroundStyle(selected ? tokens.onAccent : tokens.headerText.opacity(0.62))
-                .padding(.horizontal, 11)
-                .frame(height: max(18, min(22, metrics.header - 10)))
-                .background {
-                    if selected {
-                        Capsule()
-                            .fill(tokens.accent)
-                            .matchedGeometryEffect(id: "tab", in: tabs)
-                    }
+            Group {
+                if let symbol = tab.symbol {
+                    Image(systemName: system.warning && tab == .system ? "exclamationmark.triangle.fill" : symbol)
+                        .font(.system(size: 11, weight: .semibold))
+                        .accessibilityLabel(Text(tab.title))
+                } else {
+                    Text(tab.title)
+                        .font(.system(size: 11, weight: .semibold, design: tokens.textDesign))
+                        .tracking(0.8)
                 }
-                .contentShape(Capsule())
+            }
+            .foregroundStyle(selected ? tokens.onAccent : tokens.headerText.opacity(0.62))
+            .padding(.horizontal, tab.symbol == nil ? 11 : 8)
+            .frame(height: max(18, min(22, metrics.header - 10)))
+            .background {
+                if selected {
+                    Capsule()
+                        .fill(tokens.accent)
+                        .matchedGeometryEffect(id: "tab", in: tabs)
+                }
+            }
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .help(tab.title)
     }
 }
 

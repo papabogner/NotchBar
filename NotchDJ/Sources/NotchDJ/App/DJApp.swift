@@ -33,7 +33,7 @@ final class DJDelegate: NSObject, NSApplicationDelegate {
         let prefs = self.prefs
         audio.start()
         let mixer = AppVolumeMixer(systemAudio: audio)
-        let model = DJModel(mixer: mixer, now: now, prefs: prefs, permissions: permissions)
+        let model = DJModel(mixer: mixer, now: now, prefs: prefs, permissions: permissions, systemAudio: audio)
         let settings = SettingsWindow(model: model)
         let onboarding = OnboardingWindow(model: model)
         self.model = model

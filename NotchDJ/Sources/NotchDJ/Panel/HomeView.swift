@@ -212,18 +212,18 @@ private struct MasterCard: View {
     }
 }
 
-// MARK: Playing apps
+// MARK: Now on this Mac
 
 private struct PlayingAppsCard: View {
     @EnvironmentObject private var model: DJModel
     @EnvironmentObject private var mixer: AppVolumeMixer
+    @EnvironmentObject private var activity: ActivityCenter
     @Environment(\.djTokens) private var tokens
 
     var body: some View {
-        let playing = mixer.rows.filter(\.playing)
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(String(localized: "Playing apps"))
-            if playing.isEmpty {
+            SectionLabel(String(localized: "Now on this Mac"))
+            if activity.sources.isEmpty {
                 Text("Apps appear here while they make sound.")
                     .djFont(.caption)
                     .foregroundStyle(tokens.tertiary)
@@ -231,8 +231,8 @@ private struct PlayingAppsCard: View {
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 6) {
-                        ForEach(playing) { row in
-                            SourceRow(row: row)
+                        ForEach(activity.sources) { source in
+                            ActivitySourceRow(source: source)
                         }
                     }
                 }
@@ -248,37 +248,57 @@ private struct PlayingAppsCard: View {
     }
 }
 
-/// Icon, name, mini meter and mute. A click opens that strip in MIXER.
-private struct SourceRow: View {
-    let row: AppVolumeRow
+/// Icon, name, kind and mute. A click opens that strip in MIXER.
+private struct ActivitySourceRow: View {
+    let source: ActivitySource
 
     @EnvironmentObject private var model: DJModel
     @EnvironmentObject private var mixer: AppVolumeMixer
     @Environment(\.djTokens) private var tokens
 
     var body: some View {
+        let row = mixer.rows.first { $0.id == source.bundleID }
         HStack(spacing: 8) {
             HStack(spacing: 8) {
-                AppIconView(bundleID: row.id, size: 20)
+                AppIconView(bundleID: source.bundleID, size: 20)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(MixerDisplayName.short(bundleID: row.id, fallback: row.name))
+                    Text(MixerDisplayName.short(bundleID: source.bundleID, fallback: source.name))
                         .djFont(.caption)
                         .lineLimit(1)
-                    MeterBar(source: MeterSource(bank: mixer.meters, id: row.id), axis: .horizontal, thickness: 3)
+                        .opacity(source.kind == .recent ? 0.7 : 1)
+                    HStack(spacing: 4) {
+                        Text(kindLabel)
+                            .djFont(.label)
+                            .foregroundStyle(tokens.tertiary)
+                        if source.kind == .playback {
+                            MeterBar(source: MeterSource(bank: mixer.meters, id: source.bundleID),
+                                     axis: .horizontal, thickness: 3)
+                        }
+                    }
                 }
             }
             .contentShape(Rectangle())
-            .onTapGesture { model.showStrip(row.id) }
+            .onTapGesture { model.showStrip(source.bundleID) }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: row.name))
+            .accessibilityLabel(Text(verbatim: source.name))
             .accessibilityHint(Text("Shows this app in the mixer"))
             .accessibilityAddTraits(.isButton)
-            PadButton(title: "M", active: row.muted, tint: tokens.meterHot, width: 24, height: 20,
-                      help: String(localized: "Mute")) {
-                mixer.toggleMute(row.id)
+            if let row {
+                PadButton(title: "M", active: row.muted, tint: tokens.meterHot, width: 24, height: 20,
+                          help: String(localized: "Mute")) {
+                    mixer.toggleMute(row.id)
+                }
             }
         }
         .padding(.vertical, 2)
+    }
+
+    private var kindLabel: String {
+        switch source.kind {
+        case .playback: return String(localized: "Playing")
+        case .microphone: return String(localized: "Microphone")
+        case .recent: return String(localized: "Recent")
+        }
     }
 }
 
