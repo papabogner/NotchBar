@@ -44,73 +44,140 @@ struct PanelRootView: View {
 
 private struct NotchBody: View {
     @EnvironmentObject private var model: DJModel
-    @EnvironmentObject private var activity: ActivityCenter
-    @EnvironmentObject private var now: NowPlayingMonitor
+    @EnvironmentObject private var prefs: DJPreferences
     @Environment(\.djTokens) private var tokens
     @Environment(\.panelMetrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var breath = false
 
     var body: some View {
         let size = model.size
+        let inset = model.closedTopInset
         let expanded = model.isExpanded
-        let shape = NotchShape(
-            topRadius: expanded ? NotchStyle.openTop : NotchStyle.closedTop,
-            bottomRadius: expanded ? tokens.panelRadius : (model.isHovering || model.showsPeek ? 12 : NotchStyle.closedBottom)
-        )
-        ZStack(alignment: .top) {
-            if expanded {
-                ExpandedPanel()
-                    .frame(width: metrics.width, height: metrics.height, alignment: .top)
-                    .transition(.opacity.animation(.easeOut(duration: 0.18)))
-            } else if !model.hidesPill {
-                ClosedNotch()
-                    .frame(width: size.width, height: size.height)
-                    .transition(.opacity.animation(.easeOut(duration: 0.12)))
+        let spec = model.shapeSpec
+        let shape = NotchShape(kind: spec.kind, topRadius: spec.top, bottomRadius: spec.bottom)
+        let chrome = NotchChrome.resolve(prefs: prefs, tokens: tokens)
+        let live = model.showsWings && !expanded && prefs.notchProfile == .island && !reduceMotion
+
+        VStack(spacing: 0) {
+            if inset > 0 { Color.clear.frame(height: inset) }
+            ZStack(alignment: .top) {
+                if expanded {
+                    ExpandedPanel()
+                        .frame(width: metrics.width, height: metrics.height, alignment: .top)
+                        .transition(.opacity.animation(.easeOut(duration: reduceMotion ? 0.1 : 0.18)))
+                } else if !model.hidesPill {
+                    ClosedNotch(chrome: chrome)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity.animation(.easeOut(duration: 0.12)))
+                }
             }
+            .frame(width: size.width, height: size.height, alignment: .top)
+            .background { notchFill(chrome) }
+            .clipShape(shape)
+            .overlay {
+                if prefs.notchBorder && !expanded {
+                    shape.stroke(chrome.border, lineWidth: 1)
+                }
+            }
+            .shadow(color: shadowColor(expanded: expanded, chrome: chrome),
+                    radius: expanded ? 18 : (prefs.notchShadow ? 10 : 0),
+                    y: expanded ? 10 : (prefs.notchShadow ? 4 : 0))
+            .scaleEffect(live && breath ? 1.025 : 1)
+            .contentShape(shape)
+            .onAppear { breathe(live) }
+            .onChange(of: live) { _, on in breathe(on) }
         }
-        .frame(width: size.width, height: size.height, alignment: .top)
-        .background(Color.black)
-        .clipShape(shape)
-        .shadow(color: .black.opacity(expanded ? 0.32 : 0), radius: 18, y: 10)
-        .contentShape(shape)
+        .frame(width: size.width, height: size.height + inset, alignment: .top)
+        .animation(Motion.openClose, value: expanded)
+        .animation(Motion.hover, value: model.isHovering)
+        .animation(Motion.openClose, value: prefs.notchProfile)
+    }
+
+    @ViewBuilder
+    private func notchFill(_ chrome: NotchChrome) -> some View {
+        if model.isExpanded {
+            tokens.panel
+        } else if chrome.usesGradient {
+            LinearGradient(colors: [chrome.fill, chrome.secondaryFill], startPoint: .topLeading, endPoint: .bottomTrailing)
+        } else {
+            chrome.fill
+        }
+    }
+
+    private func shadowColor(expanded: Bool, chrome: NotchChrome) -> Color {
+        if expanded { return .black.opacity(0.32) }
+        guard prefs.notchShadow else { return .clear }
+        return prefs.notchBorder ? chrome.border.opacity(0.45) : .black.opacity(0.35)
+    }
+
+    private func breathe(_ on: Bool) {
+        guard on else {
+            withAnimation(.easeInOut(duration: 0.2)) { breath = false }
+            return
+        }
+        withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { breath = true }
     }
 }
 
 /// Closed notch with live activity wings, privacy dots and an optional peek strip.
 private struct ClosedNotch: View {
+    let chrome: NotchChrome
+
     @EnvironmentObject private var model: DJModel
     @EnvironmentObject private var now: NowPlayingMonitor
     @EnvironmentObject private var activity: ActivityCenter
     @EnvironmentObject private var prefs: DJPreferences
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pressed = false
+
+    private var isLine: Bool {
+        prefs.notchProfile == .minimal && !model.showsWings && !model.isHovering && !model.showsPeek
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                if model.showsWings {
-                    leftWing
-                        .frame(width: NotchStyle.wing)
+        Group {
+            if isLine {
+                Capsule()
+                    .fill(chrome.content.opacity(0.35))
+                    .frame(width: 36, height: 2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                VStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        if model.showsWings {
+                            leftWing
+                                .frame(width: wingWidth)
+                        }
+                        Spacer(minLength: 0)
+                        privacyDots
+                        Spacer(minLength: 0)
+                        if model.showsWings {
+                            rightWing
+                                .frame(width: wingWidth)
+                        }
+                    }
+                    .padding(.horizontal, horizontalPad)
+                    .frame(maxHeight: .infinity)
+                    if let peek = model.peek {
+                        PeekStrip(peek: peek, content: chrome.content)
+                            .frame(height: NotchStyle.peekDrop)
+                            .transition(.opacity)
+                    }
                 }
-                Spacer(minLength: 0)
-                privacyDots
-                Spacer(minLength: 0)
-                if model.showsWings {
-                    rightWing
-                        .frame(width: NotchStyle.wing)
-                }
-            }
-            .padding(.horizontal, NotchStyle.closedTop + (model.isHovering ? NotchStyle.hoverGrow : 0))
-            .frame(height: model.geometry.notchHeight + (model.isHovering ? NotchStyle.hoverDrop : 0))
-            if let peek = model.peek {
-                PeekStrip(peek: peek)
-                    .frame(height: NotchStyle.peekDrop)
-                    .transition(.opacity)
             }
         }
+        .foregroundStyle(chrome.content)
+        .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .contentShape(Rectangle())
         .onTapGesture {
             if model.peek?.hasActions == true { return }
             model.toggle()
         }
+        .onLongPressGesture(minimumDuration: 0, pressing: { pressing in
+            withAnimation(.easeOut(duration: 0.12)) { pressed = pressing }
+        }, perform: {})
         .onHover { hovering in
             if model.peek?.hasActions == true {
                 model.setPeekHovered(hovering)
@@ -123,17 +190,34 @@ private struct ClosedNotch: View {
         .accessibilityAddTraits(.isButton)
     }
 
+    private var wingWidth: CGFloat {
+        switch prefs.notchProfile {
+        case .island, .minimal: return 28
+        case .classic, .wide: return NotchStyle.wing
+        }
+    }
+
+    private var horizontalPad: CGFloat {
+        switch prefs.notchProfile {
+        case .island, .minimal: return 10
+        case .classic, .wide: return NotchStyle.closedTop + (model.isHovering ? NotchStyle.hoverGrow : 0)
+        }
+    }
+
     @ViewBuilder
     private var leftWing: some View {
         Group {
             if let artwork = now.artwork, now.entry?.isPlaying == true {
                 Image(nsImage: artwork).resizable().aspectRatio(contentMode: .fill)
+                    .transition(.opacity)
             } else {
-                AppIconView(bundleID: activity.primaryBundleID ?? now.entry?.source.bundleID, size: 20)
+                AppIconView(bundleID: activity.primaryBundleID ?? now.entry?.source.bundleID, size: 18)
+                    .transition(.opacity)
             }
         }
-        .frame(width: 20, height: 20)
+        .frame(width: 18, height: 18)
         .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: now.artwork != nil)
         .frame(maxWidth: .infinity)
     }
 
@@ -143,9 +227,10 @@ private struct ClosedNotch: View {
             if activity.playingCount > 1 {
                 Text(verbatim: "\(activity.playingCount)")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(chrome.content.opacity(0.9))
             } else {
-                LevelBarsView(animated: prefs.animateLevelBars && activity.hasLiveAudio)
+                LevelBarsView(animated: prefs.animateLevelBars && activity.hasLiveAudio,
+                              tint: chrome.content)
                     .frame(width: 18, height: 14)
             }
         }
@@ -179,6 +264,7 @@ private struct ClosedNotch: View {
 
 private struct PeekStrip: View {
     let peek: NotchPeek
+    var content: Color = .white
     @EnvironmentObject private var model: DJModel
 
     var body: some View {
@@ -186,17 +272,17 @@ private struct PeekStrip: View {
             if let symbol = peek.symbol {
                 Image(systemName: symbol)
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(content.opacity(0.8))
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: peek.title)
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(content)
                     .lineLimit(1)
                 if !peek.subtitle.isEmpty {
                     Text(verbatim: peek.subtitle)
                         .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.65))
+                        .foregroundStyle(content.opacity(0.65))
                         .lineLimit(1)
                 }
             }
@@ -207,10 +293,10 @@ private struct PeekStrip: View {
                 }
                 .buttonStyle(.plain)
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(content)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
-                .background(Color.white.opacity(0.15), in: Capsule())
+                .background(content.opacity(0.15), in: Capsule())
             }
         }
         .padding(.horizontal, 14)

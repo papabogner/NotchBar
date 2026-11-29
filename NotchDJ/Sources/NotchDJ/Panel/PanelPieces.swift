@@ -71,6 +71,9 @@ struct ChipButton: View {
     let action: @MainActor () -> Void
 
     @Environment(\.djTokens) private var tokens
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovering = false
+    @State private var pressed = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: tokens.controlRadius + 2, style: .continuous)
@@ -87,16 +90,19 @@ struct ChipButton: View {
             .frame(height: 26)
             .background {
                 if prominent {
-                    shape.fill(tokens.accent)
+                    shape.fill(tokens.accent.opacity(hovering ? 0.92 : 1))
                 } else {
+                    shape.fill(tokens.raised.opacity(hovering ? 0.9 : 0))
                     shape.strokeBorder(tokens.line, lineWidth: tokens.lineWidth)
                 }
             }
             .contentShape(shape)
+            .scaleEffect(!reduceMotion && pressed ? 0.96 : (!reduceMotion && hovering ? 1.02 : 1))
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in pressed = true }.onEnded { _ in pressed = false })
     }
-}
 
 // MARK: Banners
 
@@ -182,26 +188,30 @@ struct ArtworkView: View {
     var radius: CGFloat?
 
     @Environment(\.djTokens) private var tokens
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius ?? tokens.cardRadius, style: .continuous)
         ZStack {
+            shape.fill(tokens.raised)
             if let image {
                 Image(nsImage: image)
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fill)
+                    .transition(.opacity)
+            } else if bundleID != nil {
+                AppIconView(bundleID: bundleID, size: size * 0.42)
+                    .transition(.opacity)
             } else {
-                shape.fill(tokens.raised)
-                if bundleID != nil {
-                    AppIconView(bundleID: bundleID, size: size * 0.42)
-                } else {
-                    Image(systemName: "music.note")
-                        .font(.system(size: size * 0.3, weight: .light))
-                        .foregroundStyle(tokens.tertiary)
-                }
+                Image(systemName: "music.note")
+                    .font(.system(size: size * 0.3, weight: .light))
+                    .foregroundStyle(tokens.tertiary)
+                    .transition(.opacity)
             }
         }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: image != nil)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: bundleID)
         .frame(width: size, height: size)
         .clipShape(shape)
         .overlay {

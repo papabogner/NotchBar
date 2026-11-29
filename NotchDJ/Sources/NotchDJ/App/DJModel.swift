@@ -55,11 +55,15 @@ final class DJModel: ObservableObject {
     /// Sleep timer remaining, nil when idle.
     @Published private(set) var sleepRemaining: TimeInterval?
     @Published private(set) var sleepLabel: String?
+    /// Opened because Settings or a picker changed the look. Collapses after idle.
+    @Published private(set) var appearancePreview = false
 
     /// A menu from the panel is open. The panel stays open while it tracks.
     var menuOpen = false
     /// True while the pointer rests on a peek with actions, so auto-dismiss pauses.
     var peekHovered = false
+    /// DJWindow sets this so appearance preview can ask whether the pointer is over the notch.
+    var pointerInsideCheck: (@MainActor () -> Bool)?
 
     let mixer: AppVolumeMixer
     let now: NowPlayingMonitor
@@ -72,6 +76,8 @@ final class DJModel: ObservableObject {
     var onShowOnboarding: (@MainActor () -> Void)?
 
     private var peekWork: DispatchWorkItem?
+    private var appearanceWork: DispatchWorkItem?
+    private var appearanceDebounce: DispatchWorkItem?
     private var activityBag: AnyCancellable?
     private var sleepTask: Task<Void, Never>?
     private var sleepRestoreVolume: Float?
@@ -96,6 +102,7 @@ final class DJModel: ObservableObject {
             wireActivity()
             wireOutputToasts()
             wireVolumeLimit()
+            prefs.onCustomization = { [weak self] in self?.noteCustomization() }
         }
     }
 
@@ -107,24 +114,82 @@ final class DJModel: ObservableObject {
     var showsWings: Bool {
         guard !isExpanded && !hidesPill else { return false }
         if peek != nil { return true }
+        if prefs.notchProfile == .minimal && !isHovering && peek == nil {
+            // Minimal stays a line until there is activity or hover.
+            guard prefs.activityInNotch else { return now.entry?.isPlaying == true }
+            return activity.hasLiveAudio || now.entry?.isPlaying == true
+        }
         guard prefs.activityInNotch else { return now.entry?.isPlaying == true }
         return activity.hasLiveAudio || now.entry?.isPlaying == true
     }
 
     var showsPeek: Bool { peek != nil && !isExpanded && !hidesPill }
 
-    /// The shape's size. Closed and idle, its body is exactly the hardware notch.
+    /// Gap above a floating island / minimal pill inside the canvas.
+    var closedTopInset: CGFloat {
+        guard !isExpanded else { return 0 }
+        switch prefs.notchProfile {
+        case .island: return NotchStyle.islandDrop
+        case .minimal: return showsWings || isHovering || showsPeek ? NotchStyle.islandDrop : 2
+        case .classic, .wide: return 0
+        }
+    }
+
+    /// The shape's size. Closed size depends on the notch profile.
     var size: CGSize {
         if isExpanded {
             let metrics = metrics
             return CGSize(width: metrics.width, height: metrics.height)
         }
         if hidesPill { return CGSize(width: geometry.notchWidth, height: 0) }
-        let wings = showsWings ? NotchStyle.wing * 2 : 0
-        let grow = isHovering ? NotchStyle.hoverGrow * 2 : 0
         let peekExtra: CGFloat = showsPeek ? NotchStyle.peekDrop : 0
-        return CGSize(width: geometry.notchWidth + NotchStyle.closedTop * 2 + wings + grow,
-                      height: geometry.notchHeight + (isHovering ? NotchStyle.hoverDrop : 0) + peekExtra)
+        switch prefs.notchProfile {
+        case .classic:
+            let wings = showsWings ? NotchStyle.wing * 2 : 0
+            let grow = isHovering ? NotchStyle.hoverGrow * 2 : 0
+            return CGSize(width: geometry.notchWidth + NotchStyle.closedTop * 2 + wings + grow,
+                          height: geometry.notchHeight + (isHovering ? NotchStyle.hoverDrop : 0) + peekExtra)
+        case .island:
+            let active = showsWings || isHovering || showsPeek
+            let width = (active ? NotchStyle.islandActiveWidth : NotchStyle.islandIdleWidth)
+                + (isHovering ? 10 : 0)
+            let height = NotchStyle.islandHeight + (isHovering ? 2 : 0) + peekExtra
+            return CGSize(width: width, height: height)
+        case .minimal:
+            if showsWings || isHovering || showsPeek {
+                let width = NotchStyle.islandActiveWidth + (isHovering ? 8 : 0)
+                return CGSize(width: width, height: NotchStyle.islandHeight + peekExtra)
+            }
+            return CGSize(width: NotchStyle.minimalIdleWidth, height: NotchStyle.minimalIdleHeight)
+        case .wide:
+            let wings = showsWings ? NotchStyle.wing * 2 : 0
+            let grow = isHovering ? NotchStyle.hoverGrow * 2 : 0
+            let width = geometry.notchWidth + NotchStyle.wideExtra + wings + grow
+            return CGSize(width: width,
+                          height: geometry.notchHeight + (isHovering ? NotchStyle.hoverDrop : 0) + peekExtra)
+        }
+    }
+
+    /// Shape kind and radii for the current open / closed state.
+    var shapeSpec: (kind: NotchShape.Kind, top: CGFloat, bottom: CGFloat) {
+        if isExpanded {
+            let radius = prefs.tokens.panelRadius
+            return (.floating, radius, radius)
+        }
+        switch prefs.notchProfile {
+        case .classic, .wide:
+            let bottom = isHovering || showsPeek ? 12 : NotchStyle.closedBottom
+            return (.attached, NotchStyle.closedTop, bottom)
+        case .island:
+            let r = size.height / 2
+            return (.floating, r, r)
+        case .minimal:
+            if showsWings || isHovering || showsPeek {
+                let r = size.height / 2
+                return (.floating, r, r)
+            }
+            return (.floating, 1.5, 1.5)
+        }
     }
 
     // MARK: Open and close
@@ -147,12 +212,48 @@ final class DJModel: ObservableObject {
 
     func close() {
         guard isExpanded else { return }
+        appearancePreview = false
+        appearanceWork?.cancel()
+        appearanceWork = nil
         withAnimation(Motion.openClose) {
             isExpanded = false
         }
         highlightedStrip = nil
         mixer.setPanelVisible(false)
         network.setPanelVisible(false)
+    }
+
+    /// Settings or a template / notch control changed — open for a live look, then collapse.
+    func noteCustomization() {
+        guard !isPreview else { return }
+        appearanceDebounce?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.appearancePreview = true
+                if !self.isExpanded { self.open() }
+                self.scheduleAppearanceCollapse()
+            }
+        }
+        appearanceDebounce = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
+    }
+
+    private func scheduleAppearanceCollapse() {
+        appearanceWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.appearancePreview else { return }
+                if self.pointerInsideCheck?() == true || self.menuOpen {
+                    self.scheduleAppearanceCollapse()
+                    return
+                }
+                self.appearancePreview = false
+                self.close()
+            }
+        }
+        appearanceWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
     }
 
     func toggle() {

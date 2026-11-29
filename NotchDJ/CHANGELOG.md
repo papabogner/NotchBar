@@ -15,6 +15,9 @@ Live awareness of what is making sound, network devices on HOME, and a few extra
 - **Output toast** with Switch back when the default device changes (for example headphones).
 - **Sleep timer** in the notch and menu-bar menus: 15 / 30 / 45 / 60 minutes or end of track.
 - **Volume limit**, optionally headphones only.
+- **Notch styles:** Classic, Island (floating capsule), Minimal Line, Wide — with live preview in Settings › Appearance. Island is the default on Macs without a hardware notch.
+- **Notch colour:** black, custom, accent, template or gradient, plus optional accent border, shadow and opacity. Content contrast follows the fill.
+- **Live expand on customize:** changing style, colour, size or template opens the notch for a preview and collapses 2 s after the last change.
 - Local Network usage description and Bonjour service entries in Info.plist.
 
 ### Changed

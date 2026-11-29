@@ -149,7 +149,7 @@ private struct NotchIntro: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            NotchShape(topRadius: open ? 12 : 6, bottomRadius: open ? 26 : 10)
+            NotchShape(kind: .attached, topRadius: open ? 12 : 6, bottomRadius: open ? 26 : 10)
                 .fill(Color.black)
             HStack(alignment: .bottom, spacing: 10) {
                 ForEach(Array([0.55, 0.85, 0.4, 0.7, 0.5].enumerated()), id: \.offset) { index, level in

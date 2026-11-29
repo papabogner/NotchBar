@@ -56,6 +56,7 @@ final class DJWindow {
             MainActor.assumeIsolated { window.menuTracking(false) }
         })
         sensor.onEnter = { [weak self] in self?.startTracking(checkNow: true) }
+        model.pointerInsideCheck = { [weak self] in self?.pointerIsInside() ?? false }
         Publishers.MergeMany(
             model.objectWillChange.eraseToAnyPublisher(),
             model.now.objectWillChange.eraseToAnyPublisher(),
@@ -76,6 +77,7 @@ final class DJWindow {
         guard let screen = NotchGeometry.targetScreen() else { return }
         let geometry = NotchGeometry.of(screen)
         if geometry != model.geometry { model.geometry = geometry }
+        model.prefs.applyDefaultProfile(hasNotch: geometry.hasNotch)
         if screen.frame.size != model.screenSize { model.screenSize = screen.frame.size }
         panel.setFrame(NSRect(x: screen.frame.midX - Self.canvas.width / 2, y: screen.frame.maxY - Self.canvas.height,
                               width: Self.canvas.width, height: Self.canvas.height), display: true)
@@ -165,8 +167,11 @@ final class DJWindow {
     private func shapeRect() -> NSRect {
         let size = model.size
         let frame = panel.frame
+        let inset = model.isExpanded ? 0 : model.closedTopInset
         let slack: CGFloat = model.isExpanded ? 6 : 3
-        var rect = NSRect(x: frame.midX - size.width / 2, y: frame.maxY - size.height,
+        // Canvas top is the screen top; floating styles sit `inset` points below that.
+        var rect = NSRect(x: frame.midX - size.width / 2,
+                          y: frame.maxY - inset - size.height,
                           width: size.width, height: size.height)
             .insetBy(dx: -slack, dy: -slack)
         rect.size.height += 4

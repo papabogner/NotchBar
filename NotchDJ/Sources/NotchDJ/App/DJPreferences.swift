@@ -47,16 +47,26 @@ final class DJPreferences: ObservableObject {
         static let volumeLimit = "volumeLimit"
         static let volumeLimitValue = "volumeLimitValue"
         static let volumeLimitHeadphonesOnly = "volumeLimitHeadphonesOnly"
+        static let notchProfile = "notchProfile"
+        static let notchProfileChosen = "notchProfileChosen"
+        static let notchFill = "notchFill"
+        static let notchCustom = "notchCustomColor"
+        static let notchBorder = "notchBorder"
+        static let notchShadow = "notchShadow"
+        static let notchOpacity = "notchOpacity"
     }
 
+    /// Fired when a visual setting changes so the notch can open for a live preview.
+    var onCustomization: (@MainActor () -> Void)?
+
     @Published var panelSize: PanelSize {
-        didSet { store(panelSize.rawValue, Key.panelSize) }
+        didSet { storeVisual(panelSize.rawValue, Key.panelSize) }
     }
     @Published var template: TemplateID {
-        didSet { store(template.rawValue, Key.template) }
+        didSet { storeVisual(template.rawValue, Key.template) }
     }
     @Published var appearance: AppearanceMode {
-        didSet { store(appearance.rawValue, Key.appearance) }
+        didSet { storeVisual(appearance.rawValue, Key.appearance) }
     }
     @Published var openOnHover: Bool {
         didSet { store(openOnHover, Key.openOnHover) }
@@ -85,6 +95,29 @@ final class DJPreferences: ObservableObject {
     }
     @Published var privacyIndicators: Bool {
         didSet { store(privacyIndicators, Key.privacyIndicators) }
+    }
+
+    // MARK: Notch look
+
+    @Published var notchProfile: NotchProfile {
+        didSet { storeVisual(notchProfile.rawValue, Key.notchProfile) }
+    }
+    /// False until the user picks a profile (automatic default for the screen does not count).
+    @Published private(set) var notchProfileChosen: Bool
+    @Published var notchFill: NotchFillMode {
+        didSet { storeVisual(notchFill.rawValue, Key.notchFill) }
+    }
+    @Published var notchCustomColor: NotchPaint {
+        didSet { storeVisualPaint(notchCustomColor) }
+    }
+    @Published var notchBorder: Bool {
+        didSet { storeVisual(notchBorder, Key.notchBorder) }
+    }
+    @Published var notchShadow: Bool {
+        didSet { storeVisual(notchShadow, Key.notchShadow) }
+    }
+    @Published var notchOpacity: Double {
+        didSet { storeVisual(notchOpacity, Key.notchOpacity) }
     }
 
     // MARK: Extras
@@ -122,6 +155,13 @@ final class DJPreferences: ObservableObject {
             sourcePeeks = true
             animateLevelBars = true
             privacyIndicators = true
+            notchProfile = .island
+            notchProfileChosen = true
+            notchFill = .black
+            notchCustomColor = .sample
+            notchBorder = false
+            notchShadow = true
+            notchOpacity = 1
             outputToasts = true
             volumeLimitEnabled = false
             volumeLimitValue = 0.7
@@ -141,6 +181,18 @@ final class DJPreferences: ObservableObject {
         sourcePeeks = suite.object(forKey: Key.sourcePeeks) as? Bool ?? true
         animateLevelBars = suite.object(forKey: Key.animateBars) as? Bool ?? true
         privacyIndicators = suite.object(forKey: Key.privacyIndicators) as? Bool ?? true
+        notchProfileChosen = suite.bool(forKey: Key.notchProfileChosen)
+        notchProfile = NotchProfile(rawValue: suite.string(forKey: Key.notchProfile) ?? "") ?? .classic
+        notchFill = NotchFillMode(rawValue: suite.string(forKey: Key.notchFill) ?? "") ?? .black
+        if let data = suite.data(forKey: Key.notchCustom),
+           let paint = try? JSONDecoder().decode(NotchPaint.self, from: data) {
+            notchCustomColor = paint
+        } else {
+            notchCustomColor = NotchPaint(r: 0.18, g: 0.22, b: 0.48, a: 1)
+        }
+        notchBorder = suite.object(forKey: Key.notchBorder) as? Bool ?? false
+        notchShadow = suite.object(forKey: Key.notchShadow) as? Bool ?? true
+        notchOpacity = suite.object(forKey: Key.notchOpacity) as? Double ?? 1
         outputToasts = suite.object(forKey: Key.outputToasts) as? Bool ?? true
         volumeLimitEnabled = suite.object(forKey: Key.volumeLimit) as? Bool ?? false
         volumeLimitValue = suite.object(forKey: Key.volumeLimitValue) as? Double ?? 0.7
@@ -150,6 +202,24 @@ final class DJPreferences: ObservableObject {
         appearanceObservation = NSApp.observe(\.effectiveAppearance, options: [.new]) { _, _ in
             MainActor.assumeIsolated { prefs.systemAppearanceChanged() }
         }
+    }
+
+    /// Island on screens without a hardware notch, Classic otherwise — only before the user picks.
+    func applyDefaultProfile(hasNotch: Bool) {
+        guard !isPreview, !notchProfileChosen else { return }
+        let next: NotchProfile = hasNotch ? .classic : .island
+        guard notchProfile != next else { return }
+        let callback = onCustomization
+        onCustomization = nil
+        notchProfile = next
+        onCustomization = callback
+        DJDefaults.suite.set(next.rawValue, forKey: Key.notchProfile)
+    }
+
+    func markNotchProfileChosen() {
+        guard !isPreview, !notchProfileChosen else { return }
+        notchProfileChosen = true
+        DJDefaults.suite.set(true, forKey: Key.notchProfileChosen)
     }
 
     /// Light or dark after the template's limits and the appearance setting.
@@ -195,5 +265,23 @@ final class DJPreferences: ObservableObject {
     private func store(_ value: Any, _ key: String) {
         guard !isPreview else { return }
         DJDefaults.suite.set(value, forKey: key)
+    }
+
+    private func storeVisual(_ value: Any, _ key: String) {
+        store(value, key)
+        notifyCustomization()
+    }
+
+    private func storeVisualPaint(_ paint: NotchPaint) {
+        guard !isPreview else { return }
+        if let data = try? JSONEncoder().encode(paint) {
+            DJDefaults.suite.set(data, forKey: Key.notchCustom)
+        }
+        notifyCustomization()
+    }
+
+    private func notifyCustomization() {
+        guard !isPreview else { return }
+        onCustomization?()
     }
 }

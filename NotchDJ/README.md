@@ -27,6 +27,7 @@ Notch DJ is based on [NotchBar by srisanthosh](https://github.com/srisanthosh/No
 - **MIXER** has a channel strip per app, with a fader up to 150 %, a meter, mute, solo and its own output device. The master strip is pinned on the right.
 - **DJ** puts two apps on two decks, with HI / MID / LOW EQ (with kill), a filter, gain, CUE and a crossfader with SMOOTH, DIP and CUT curves.
 - **Closed notch:** live app icon / artwork and animated bars while anything plays; optional mic and camera dots; short peeks for new sources, output changes and notices.
+- **Notch styles:** Classic, Island (Dynamic Island–like floating capsule), Minimal Line and Wide, with colour, border, shadow and opacity. Changing the look opens a live preview.
 - **Five looks for DJ:** Studio (light or dark, in your accent color), K.O., Hardware Black, Club (spinning platters) and Minimal. Switch from the panel's top bar or in Settings › Appearance. Every look has the same controls.
 - **Three panel sizes:** Compact, Regular and Large. The panel also shrinks to fit smaller screens.
 - **Extras:** output-change toast with Switch back, sleep timer (notch / menu-bar menu), optional volume limit (headphones only if you want).

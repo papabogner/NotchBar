@@ -12,6 +12,7 @@ These aren't built yet. Each note says what it would take in this codebase, how 
 | Sleep timer | S | Menu-only, fades master, pauses players. No new permission. |
 | Volume limit (night / headphones) | S | Reuses the volume listener; optional headphones-only keeps speakers free. |
 | Network / Apple TV card | M | Bonjour is free with Local Network; full MRP pairing is L, so pyatv is the bridge. |
+| Notch styles + colour + live preview | M | Philipp asked for Island look, colour and expand-on-customize; high visual value. |
 
 ## Owned elsewhere
 

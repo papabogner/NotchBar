@@ -34,11 +34,15 @@ Menu bar    icon: Automatic (Macs without a notch) / Always / Never
 - The panel is clamped to the screen width minus 32 pt and to 62 % of the screen height.
 - No fader is shorter than 160 pt, and no knob is smaller than 44 pt. Buttons are at least 24 pt.
 - The master knob is 96, 112 or 128 pt by panel size.
-- Closed notch:
-  - Idle: exactly the hardware notch.
-  - Live audio: two 34 pt wings — artwork or app icon on the left, Core Animation bars (or a count) on the right. Optional mic/camera dots in the middle.
-  - Peek: height grows by 36 pt under the notch for source / output / notice / alert.
-  - Hover: grows by 12 pt on each side and 3 pt in height.
+- Closed notch profiles (Settings › Appearance):
+  - **Classic:** attached to the camera housing (default with a hardware notch).
+  - **Island:** floating capsule ~7 pt below the top edge; narrower idle width; springs into the expanded continuous panel. Default without a notch.
+  - **Minimal Line:** 3 pt bar when idle; grows to an island when audio plays or on hover.
+  - **Wide:** attached, spans further across the menu bar centre.
+  - Live audio: artwork or app icon on the left, Core Animation bars (or a count) on the right. Optional mic/camera dots.
+  - Peek: height grows by 36 pt under the pill for source / output / notice.
+  - Colour: black / custom / accent / template / gradient, optional accent border and shadow. Content is light or dark from fill luminance.
+  - Customizing style, colour, size or template expands the notch for a live preview (2 s idle collapse).
 
 ## Screens
 

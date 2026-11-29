@@ -121,12 +121,13 @@ private struct NowPlayingCard: View {
             HStack(alignment: .top, spacing: 14) {
                 ArtworkView(image: nil, bundleID: nil, size: metrics.artwork)
                     .hero("artwork", hero)
-                VStack(alignment: .leading, spacing: 4) {
+                    .opacity(0.92)
+                VStack(alignment: .leading, spacing: 6) {
                     SectionLabel(String(localized: "Now Playing"))
                     Text("Nothing is playing")
                         .djFont(.title)
                     Text("Start Music or Spotify, or any app with sound.")
-                        .djFont(.caption)
+                        .djFont(.body)
                         .foregroundStyle(tokens.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

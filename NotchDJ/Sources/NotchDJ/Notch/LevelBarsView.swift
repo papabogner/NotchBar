@@ -2,17 +2,20 @@
 // Original copyright remains with the NotchBar authors. Notch DJ changes are under the same license.
 import AppKit
 import SwiftUI
+// Color → NSColor for the Core Animation bars.
 
 /// Three Core Animation bars for the closed notch. SwiftUI does no per-frame work; CA drives
 /// the motion. Off when Reduce Motion or Low Power Mode is on, or when `animated` is false.
 struct LevelBarsView: NSViewRepresentable {
     var animated: Bool
+    var tint: Color = .white
 
     func makeNSView(context: Context) -> LevelBarsNSView {
         LevelBarsNSView()
     }
 
     func updateNSView(_ view: LevelBarsNSView, context: Context) {
+        view.setTint(NSColor(tint))
         view.setAnimated(animated)
     }
 }
@@ -21,13 +24,14 @@ final class LevelBarsNSView: NSView {
     private let bars = [CALayer(), CALayer(), CALayer()]
     private let heights: [CGFloat] = [0.45, 1.0, 0.7]
     private var running = false
+    private var tint = NSColor.white.withAlphaComponent(0.78)
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         wantsLayer = true
         layer?.backgroundColor = .clear
         for (index, bar) in bars.enumerated() {
-            bar.backgroundColor = NSColor.white.withAlphaComponent(0.78).cgColor
+            bar.backgroundColor = tint.cgColor
             bar.cornerRadius = 1.2
             bar.anchorPoint = CGPoint(x: 0.5, y: 0)
             layer?.addSublayer(bar)
@@ -52,6 +56,11 @@ final class LevelBarsNSView: NSView {
             x += width + gap
         }
         if running { restartAnimations() }
+    }
+
+    func setTint(_ color: NSColor) {
+        tint = color.withAlphaComponent(0.85)
+        bars.forEach { $0.backgroundColor = tint.cgColor }
     }
 
     func setAnimated(_ on: Bool) {

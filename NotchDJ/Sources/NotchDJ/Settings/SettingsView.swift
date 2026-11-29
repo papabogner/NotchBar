@@ -23,7 +23,7 @@ struct SettingsView: View {
                 .tabItem { SwiftUI.Label("About", systemImage: "info.circle") }
                 .tag(SettingsTab.about)
         }
-        .frame(width: 620, height: 540)
+        .frame(width: 640, height: 620)
         // Settings use the system look. The template only shows in previews.
         .environment(\.djTokens, TemplateID.studio.template.tokens(dark: prefs.systemIsDark))
     }
@@ -102,6 +102,50 @@ private struct AppearanceSettings: View {
     var body: some View {
         let current = prefs.template.template
         Form {
+            Section("Notch style") {
+                Picker("Style", selection: Binding(
+                    get: { prefs.notchProfile },
+                    set: { prefs.notchProfile = $0; prefs.markNotchProfileChosen() }
+                )) {
+                    ForEach(NotchProfile.allCases) { profile in
+                        Text(verbatim: profile.title).tag(profile)
+                    }
+                }
+                .pickerStyle(.segmented)
+                Text(verbatim: prefs.notchProfile.blurb)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                NotchStylePreview()
+                    .frame(height: 56)
+                    .padding(.vertical, 4)
+            }
+            Section("Notch colour") {
+                Picker("Fill", selection: $prefs.notchFill) {
+                    ForEach(NotchFillMode.allCases) { mode in
+                        Text(verbatim: mode.title).tag(mode)
+                    }
+                }
+                if prefs.notchFill == .custom {
+                    ColorPicker("Colour", selection: Binding(
+                        get: { prefs.notchCustomColor.color },
+                        set: { prefs.notchCustomColor = NotchPaint($0) }
+                    ), supportsOpacity: true)
+                }
+                Toggle("Accent border", isOn: $prefs.notchBorder)
+                Toggle("Shadow", isOn: $prefs.notchShadow)
+                LabeledContent("Opacity") {
+                    HStack {
+                        Slider(value: $prefs.notchOpacity, in: 0.55...1, step: 0.05)
+                            .frame(width: 140)
+                        Text(verbatim: "\(Int((prefs.notchOpacity * 100).rounded()))%")
+                            .monospacedDigit()
+                            .frame(width: 40, alignment: .trailing)
+                    }
+                }
+            } footer: {
+                Text("Changing the look opens the notch for a live preview.")
+                    .foregroundStyle(.secondary)
+            }
             Section("Template") {
                 HStack(alignment: .top, spacing: 16) {
                     TemplateGrid()
@@ -135,6 +179,74 @@ private struct AppearanceSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Mini silhouette of the chosen notch profile, filled with the current colour.
+private struct NotchStylePreview: View {
+    @EnvironmentObject private var prefs: DJPreferences
+
+    var body: some View {
+        let chrome = NotchChrome.resolve(prefs: prefs, tokens: prefs.tokens)
+        ZStack(alignment: .top) {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color(nsColor: .windowBackgroundColor))
+            VStack(spacing: 0) {
+                if prefs.notchProfile == .island || prefs.notchProfile == .minimal {
+                    Spacer().frame(height: 8)
+                }
+                pill(chrome)
+                Spacer(minLength: 0)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var previewWidth: CGFloat {
+        switch prefs.notchProfile {
+        case .classic: return 120
+        case .island: return 100
+        case .minimal: return 48
+        case .wide: return 168
+        }
+    }
+
+    private var previewHeight: CGFloat { prefs.notchProfile == .minimal ? 4 : 22 }
+
+    @ViewBuilder
+    private func pill(_ chrome: NotchChrome) -> some View {
+        ZStack {
+            fill(chrome)
+            if prefs.notchProfile != .minimal {
+                HStack {
+                    Circle().fill(chrome.content.opacity(0.85)).frame(width: 8, height: 8)
+                    Spacer()
+                    Capsule().fill(chrome.content.opacity(0.55)).frame(width: 14, height: 6)
+                }
+                .padding(.horizontal, 12)
+            }
+        }
+        .frame(width: previewWidth, height: previewHeight)
+        .frame(maxWidth: .infinity)
+        .shadow(color: prefs.notchShadow ? .black.opacity(0.25) : .clear, radius: 4, y: 2)
+    }
+
+    @ViewBuilder
+    private func fill(_ chrome: NotchChrome) -> some View {
+        let gradient = LinearGradient(colors: [chrome.fill, chrome.secondaryFill],
+                                      startPoint: .leading, endPoint: .trailing)
+        switch prefs.notchProfile {
+        case .classic, .wide:
+            let shape = NotchShape(kind: .attached, topRadius: 5, bottomRadius: 8)
+            if chrome.usesGradient { shape.fill(gradient) } else { shape.fill(chrome.fill) }
+        case .island, .minimal:
+            if chrome.usesGradient { Capsule().fill(gradient) } else { Capsule().fill(chrome.fill) }
+        }
     }
 }
 
