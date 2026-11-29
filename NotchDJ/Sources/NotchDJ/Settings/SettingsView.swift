@@ -119,7 +119,7 @@ private struct AppearanceSettings: View {
                     .frame(height: 56)
                     .padding(.vertical, 4)
             }
-            Section("Notch colour") {
+            Section {
                 Picker("Fill", selection: $prefs.notchFill) {
                     ForEach(NotchFillMode.allCases) { mode in
                         Text(verbatim: mode.title).tag(mode)
@@ -142,6 +142,8 @@ private struct AppearanceSettings: View {
                             .frame(width: 40, alignment: .trailing)
                     }
                 }
+            } header: {
+                Text("Notch colour")
             } footer: {
                 Text("Changing the look opens the notch for a live preview.")
                     .foregroundStyle(.secondary)
