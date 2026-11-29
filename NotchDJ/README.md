@@ -90,7 +90,7 @@ Notch DJ never asks for a permission at launch. It checks quietly and only asks 
 | **Local Network** | HOME network card (Bonjour) | The first time you open the panel after install |
 | **Accessibility** (optional) | Media keys for other players | When you turn on media keys in Settings › Extras |
 
-Activity (which apps play or use the mic) and camera-in-use use public APIs and need no extra TCC prompt. Apple TV now-playing needs [pyatv](https://pyatv.dev) installed separately (`~/.local/bin/atvremote` or Homebrew); Notch DJ launches it by absolute path and does not ship it.
+Activity (which apps play or use the mic) and camera-in-use use public APIs and need no extra TCC prompt. Apple TV now-playing needs [pyatv](https://pyatv.dev) installed separately. Notch DJ prefers `~/.local/bin/notchdj-atv` (AirPlay-password wrapper) when present, otherwise `atvremote` under `~/.local/bin` or Homebrew — always by absolute path. It never reads the AirPlay password file.
 
 **What System Audio Recording means here:** to change one app's volume, Notch DJ taps that app's audio with Core Audio, processes it live, and plays it back. The audio is never recorded, stored or sent anywhere. macOS shows the purple recording indicator in the menu bar while a tap is active.
 

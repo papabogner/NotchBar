@@ -41,7 +41,7 @@ These aren't built yet. Each note says what it would take in this codebase, how 
 
 ## Native Apple TV now-playing
 
-`atvremote` works but needs a Homebrew/pipx install and pairing. A native Companion Link / MRP client would remove that, and needs device pairing storage, encrypted sessions and careful background behaviour. Keep the Bonjour discovery; replace only the bridge. Until then Notch DJ launches `atvremote` by absolute path (`~/.local/bin`, Homebrew, `/usr/local`) with `--id` from scan / TXT so GUI apps without PATH still work.
+`atvremote` works but needs a Homebrew/pipx install. TVs with an AirPlay password use a local `notchdj-atv` wrapper (password file outside the app). A native Companion Link / MRP client would remove that, and needs device pairing storage, encrypted sessions and careful background behaviour. Keep the Bonjour discovery; replace only the bridge. Until then Notch DJ launches `notchdj-atv` or `atvremote` by absolute path with `--id` from scan / TXT so GUI apps without PATH still work, and never reads the password.
 
 ## Night-mode master compressor
 
