@@ -134,6 +134,15 @@ final class AppVolumeMixer: ObservableObject {
     private var duckGain: [String: Float] = [:]
     /// The Music or Spotify app that is playing, so deck A starts on it.
     private var preferredDeckApp: String?
+    /// A menu choice (including Empty) stays put until Automatic is selected or the app exits.
+    private var manualDecks: Set<DeckSide> = []
+    /// Playback transitions, rather than slider changes, determine the recent-app order.
+    private var lastPlayed: [String: UInt64] = [:]
+    private var previouslyPlaying: Set<String> = []
+    private var playbackSequence: UInt64 = 0
+
+    var usesAutomaticDecks: Bool { manualDecks.isEmpty }
+    var previewMode: Bool { isPreview }
 
     private let systemAudio: SystemAudio
     private let activity: AudioActivityMonitor
@@ -160,7 +169,7 @@ final class AppVolumeMixer: ObservableObject {
     private var syncDirty = false
     /// The next pass recreates every tap, used when the default output changes.
     private var rebuildNext = false
-    private let syncDelay: TimeInterval = 0.15
+    private let syncDelay: TimeInterval = 1.0 / 30
     /// Type-erased so the tap engine, which needs macOS 14.4, isn't stored on this class.
     private var engineBox: Any?
 
@@ -227,6 +236,13 @@ final class AppVolumeMixer: ObservableObject {
         liveMeters = DJDefaults.suite.object(forKey: Self.liveMetersKey) as? Bool ?? true
         showSilentApps = DJDefaults.suite.bool(forKey: "showSilentApps")
         crossCurve = CrossCurve(rawValue: DJDefaults.suite.string(forKey: "mixerCrossCurve") ?? "") ?? .smooth
+        // The monitor is notification driven. Remember playback while the panel is closed too;
+        // observing process activity does not request capture or create a tap.
+        monitor.start()
+        playbackToken = monitor.observePlayback { [weak self] in
+            MainActor.assumeIsolated { self?.playbackChanged() }
+        }
+        publishRows()
     }
 
     // MARK: Permission
@@ -376,9 +392,12 @@ final class AppVolumeMixer: ObservableObject {
         }
     }
 
-    /// Deck A starts on this app when nothing is picked yet. Not published.
+    /// Breaks a simultaneous-playback tie without overriding a user's deck choices.
     func setPreferredDeckApp(_ bundleID: String?) {
+        guard bundleID != preferredDeckApp else { return }
         preferredDeckApp = bundleID
+        assignDefaultCrossPairIfNeeded()
+        if needsActiveTaps { syncTaps() }
     }
 
     // MARK: Decks
@@ -430,41 +449,88 @@ final class AppVolumeMixer: ObservableObject {
         syncTaps()
     }
 
-    func setCrossA(_ id: String?) {
-        if isPreview {
-            crossA = id
-            if let id, crossB == id { crossB = nil }
-            return
+    func setCrossA(_ id: String?) { chooseDeck(.a, id) }
+
+    func setCrossB(_ id: String?) { chooseDeck(.b, id) }
+
+    private func chooseDeck(_ side: DeckSide, _ id: String?) {
+        guard id == nil || row(id) != nil else { return }
+        let other: DeckSide = side == .a ? .b : .a
+        let previous = deckID(side)
+        manualDecks.insert(side)
+        // Selecting the other deck's app swaps the pair atomically, never duplicates it.
+        if let id, deckID(other) == id {
+            manualDecks.insert(other)
+            if other == .a { crossA = previous } else { crossB = previous }
         }
+        if side == .a { crossA = id } else { crossB = id }
         if id != nil { crossfadeEngaged = true }
-        crossA = id
-        if let id, crossB == id { crossB = nil }
+        assignDefaultCrossPairIfNeeded()
+        pushTones()
+        updateHooks()
         syncTaps()
     }
 
-    func setCrossB(_ id: String?) {
-        if isPreview {
-            crossB = id
-            if let id, crossA == id { crossA = nil }
-            return
-        }
-        if id != nil { crossfadeEngaged = true }
-        crossB = id
-        if let id, crossA == id { crossA = nil }
+    func swapDecks() {
+        guard crossA != nil || crossB != nil else { return }
+        let previous = crossA
+        crossA = crossB
+        crossB = previous
+        manualDecks = [.a, .b]
+        crossfadeEngaged = true
+        // EQ belongs to the physical deck. Publish the new app-to-deck mapping immediately.
+        pushTones()
+        updateHooks()
         syncTaps()
     }
 
-    /// Fills empty decks with the playing apps, Music or Spotify first. Does not start taps.
+    func useAutomaticDecks() {
+        manualDecks.removeAll()
+        assignDefaultCrossPairIfNeeded()
+        pushTones()
+        updateHooks()
+        syncTaps()
+    }
+
+    /// Keeps the two latest players on automatic decks, retaining their sides across refreshes.
+    /// A paused app remains eligible; an app that has never played isn't loaded just for being open.
     private func assignDefaultCrossPairIfNeeded() {
-        guard isVisible, !crossfadeEngaged else { return }
-        let preferred = preferredDeckApp
-        let loud = rows.filter(\.playing).sorted { lhs, rhs in
-            if (lhs.id == preferred) != (rhs.id == preferred) { return lhs.id == preferred }
-            if lhs.level != rhs.level { return lhs.level > rhs.level }
-            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+        let available = Set(rows.map(\.id))
+        let playing = Set(rows.filter(\.playing).map(\.id))
+        let changed = playing.symmetricDifference(previouslyPlaying)
+        if !changed.isEmpty {
+            playbackSequence += 1
+            for id in changed { lastPlayed[id] = playbackSequence }
         }
-        if crossA == nil, let id = loud.first?.id { crossA = id }
-        if crossB == nil, let id = loud.first(where: { $0.id != crossA })?.id { crossB = id }
+        previouslyPlaying = playing
+        lastPlayed = lastPlayed.filter { available.contains($0.key) }
+        for side in DeckSide.allCases {
+            if let id = deckID(side), !available.contains(id) {
+                manualDecks.remove(side)
+                if side == .a { crossA = nil } else { crossB = nil }
+            }
+        }
+        let fixed = Set(manualDecks.compactMap { deckID($0) })
+        let candidates = rows.filter { !fixed.contains($0.id) && ($0.playing || lastPlayed[$0.id] != nil) }
+            .sorted { lhs, rhs in
+                if lhs.playing != rhs.playing { return lhs.playing }
+                let left = lastPlayed[lhs.id] ?? 0
+                let right = lastPlayed[rhs.id] ?? 0
+                if left != right { return left > right }
+                if (lhs.id == preferredDeckApp) != (rhs.id == preferredDeckApp) { return lhs.id == preferredDeckApp }
+                return lhs.id < rhs.id
+            }
+        let automatic = DeckSide.allCases.filter { !manualDecks.contains($0) }
+        let selected = Array(candidates.prefix(automatic.count).map(\.id))
+        for side in automatic {
+            if let id = deckID(side), !selected.contains(id) {
+                if side == .a { crossA = nil } else { crossB = nil }
+            }
+        }
+        for side in automatic where deckID(side) == nil {
+            let id = selected.first { $0 != crossA && $0 != crossB }
+            if side == .a { crossA = id } else { crossB = id }
+        }
     }
 
     /// Curve multipliers. Empty until the crossfader is moved or a side is picked.
@@ -473,7 +539,7 @@ final class AppVolumeMixer: ObservableObject {
         let t = Float(min(1, max(0, crossfade)))
         switch crossCurve {
         case .smooth:
-            return [a: cos(t * .pi / 2), b: sin(t * .pi / 2)]
+            return [a: max(0, cos(t * .pi / 2)), b: max(0, sin(t * .pi / 2))]
         case .dip:
             return [a: 1 - t, b: t]
         case .cut:
@@ -728,6 +794,7 @@ final class AppVolumeMixer: ObservableObject {
     }
 
     private func updateHooks() {
+        guard !isPreview else { return }
         let watching = isVisible || needsActiveTaps || ducking
         if watching {
             activity.start()
@@ -736,10 +803,8 @@ final class AppVolumeMixer: ObservableObject {
                     MainActor.assumeIsolated { self?.playbackChanged() }
                 }
             }
-        } else if let playbackToken {
-            activity.removePlaybackObserver(playbackToken)
-            self.playbackToken = nil
         }
+        // Keep the lightweight playback listener even when hidden, so recent decks are accurate.
         if ducking {
             if recordingToken == nil {
                 recordingToken = activity.observeRecording { [weak self] in
@@ -788,8 +853,11 @@ final class AppVolumeMixer: ObservableObject {
     }
 
     private func playbackChanged() {
+        publishRows()
         if ducking { refreshDuck() }
-        if needsActiveTaps || wantsMeters { syncTaps() } else { publishRows() }
+        updateHooks()
+        // A newly discovered second deck can make an already moved crossfader active.
+        if needsActiveTaps || wantsMeters { syncTaps() }
     }
 
     private func recordingChanged() {
@@ -841,12 +909,17 @@ final class AppVolumeMixer: ObservableObject {
                                  outputLabel: label)
         }
         var seen = Set(next.map(\.id))
-        for (id, level) in saved where !seen.contains(id) {
+        // Paused players can release their audio process entirely. Keep recently heard/selected
+        // regular apps until they quit, so a deck can resume them and retain their settings.
+        let remembered = Set(saved.keys).union(lastPlayed.keys).union([crossA, crossB].compactMap { $0 })
+        for id in remembered where !seen.contains(id) {
             guard let running = NSRunningApplication.runningApplications(withBundleIdentifier: id).first,
                   running.activationPolicy == .regular else { continue }
+            let level = saved[id]
             let label = routes[id].flatMap { uid in devices.first { $0.uid == uid }?.name }
             next.append(AppVolumeRow(id: id, name: running.localizedName ?? id,
-                                      level: level.level, muted: level.muted, playing: false, outputLabel: label))
+                                      level: level?.level ?? 100, muted: level?.muted ?? false,
+                                      playing: false, outputLabel: label))
             seen.insert(id)
         }
         next.sort { lhs, rhs in

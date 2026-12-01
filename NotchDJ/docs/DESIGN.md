@@ -16,7 +16,7 @@ Closed notch ──hover 0.25 s / click / ⌃⌥N──▶ Panel
              └── peeks (source / output / alert) expand height briefly
 Panel
  ├─ HOME    now playing · master · now on this Mac · on the network
- ├─ MIXER   one strip per app · master strip
+ ├─ MIXER   one strip per app · pinned alert volume · master strip
  └─ DJ      two decks + crossfader, laid out by the template
     Top bar    tabs left of the notch · template picker + settings right of it
 Windows     Onboarding (first run, re-run from Settings) · Settings
@@ -53,10 +53,15 @@ Menu bar    icon: Automatic (Macs without a notch) / Always / Never
   - **Now on this Mac:** playing, mic and recent sources, including the actively playing Music/Spotify source when Core Audio misses it (deduplicated by bundle ID). Clicking a row opens MIXER with that strip highlighted. Jump buttons for MIXER and DJ sit underneath.
   - **On the network:** compact horizontal chips, up to three devices (four in Large), Apple TV and playing devices first. Remaining devices appear in a `+N` menu. Apple TV can show pyatv now-playing; full details and setup hints remain in the tooltip.
   - The expanded rounded panel has an opaque backing independent of the closed pill's opacity setting and the content transition.
-- **MIXER** shows strips for the playing apps, or every audio app when "Show silent apps" is on. The strips scroll horizontally, and the master strip is pinned on the right.
+- **MIXER** shows strips for the playing apps, or every audio app when "Show silent apps" is on. The strips scroll horizontally, and the Systemtöne/alert-volume and master strips are pinned on the right.
   - Each strip has an icon, a name, a value, a fader with a meter, M (mute), S (solo) and an output menu.
-- **DJ** uses the template's layout. Every template has decks A and B (Minimal has A only), channel volume, CUE (solo) and a crossfader with SMOOTH, DIP and CUT curves (not in Minimal).
+  - Quick Look XPC helpers use the identity `com.apple.finder.quicklook`, the label "Quick Look (Finder)" and Finder's icon. Their real Core Audio process objects feed the existing taps. The activation-policy/Apple-app filters still apply to unrelated daemons.
+  - Systemtöne controls macOS alert volume (0–100), independent of master output and process taps. Writes are serialized/coalesced and read back; previews never write or query it. Sound-server processes are represented by this pinned control, not tapped.
+- **DJ** uses the template's layout. Every template has decks A and B, channel volume, CUE (solo) and a crossfader with SMOOTH, DIP and CUT curves.
   - Tone controls are HI, MID, LOW, FILTER and GAIN. Club leaves out GAIN.
+  - Automatic decks use current players first, then the most recently playing apps. Explicit choices (including Empty) stay until Automatic is selected or the app exits. Choosing the other deck's app swaps the pair; both source menus also offer Swap Decks A/B.
+  - Each deck uses matching per-app metadata/artwork. Music/Spotify transport is directly addressed; other running apps receive PID-scoped media keys through the existing Accessibility gate, requiring app support. Unsupported helper transport stays disabled. Missing metadata falls back to the real app's name/icon/status.
+  - SMOOTH applies equal-power cos/sin multipliers through the existing per-app taps once the fader or deck selection is used. Individual app faders remain the base level; deck EQ stays live. Automatic discovery alone does not engage capture.
 - **Banners** above the tab content show permission requests, a denied permission and errors.
 
 ## Interaction
@@ -109,7 +114,11 @@ All templates share `AppVolumeMixer`, `NowPlayingMonitor`, `MeterBank` and the c
 | K.O. | Off-white `#ECE9E2` or black, orange `#FF5A00`, 1 pt line art, SF Mono | TE grid: deck displays, 2 × 3 line-art knobs per deck, square CUE pads |
 | Hardware Black | Matte `#0B0B0C`, white legends, amber LED ring knobs | DJM style: two channel columns with LED meters and vertical faders, master meter in the middle |
 | Club | Near black, cyan and magenta decks | Two platters with level history, EQ in the middle, big crossfader |
-| Minimal | Follows the system | One deck: artwork, big volume fader, filter knob |
+| Minimal | Follows the system | Two restrained decks: artwork, transport, full tone, horizontal volume and crossfader |
+| Classic | Original dark cyan/orange outlined cards | Twin decks, round dot/ring knobs, long vertical faders |
+| Teenage | Original flat charcoal/orange channel grid | Two channel strips with stacked tone knobs and a Mac master section |
+
+Classic and Teenage adapt `DJMixerView`, `TeenageMixerView` and `MixerChrome` from `2f21199^`, with the original NotchBar faces checked in `8225f55` and the live EQ integration in `49279c9`. They use current shared models/controls; the obsolete root/settings and permission paths are not reinstated.
 
 **Tokens** (`ThemeTokens`) cover:
 

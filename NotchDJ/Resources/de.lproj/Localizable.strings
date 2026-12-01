@@ -40,7 +40,6 @@
 "Camera in use" = "Kamera in Gebrauch";
 "Cancel timer" = "Timer abbrechen";
 "Cap at" = "Deckelung bei";
-"Center" = "Mitte";
 "Changing the look opens the notch for a live preview." = "Wenn du das Aussehen änderst, öffnet sich die Notch zur Live-Vorschau.";
 "Check Again" = "Erneut prüfen";
 "Checking…" = "Wird geprüft …";
@@ -151,7 +150,6 @@
 "ON THE NETWORK" = "IM NETZWERK";
 "Off-white or black, one orange accent, thin line art." = "Cremeweiß oder schwarz, ein orangefarbener Akzent, feine Linien.";
 "On a screen without a notch the icon opens the panel, and the pill at the top of the screen is hidden." = "Auf einem Bildschirm ohne Notch öffnet das Symbol das Panel, und die Pille oben am Bildschirm wird ausgeblendet.";
-"One deck: volume and a filter. Follows the system appearance." = "Ein Deck: Lautstärke und ein Filter. Folgt dem Erscheinungsbild des Systems.";
 "Only when headphones are connected" = "Nur wenn Kopfhörer verbunden sind";
 "Opacity" = "Deckkraft";
 "Open Login Items" = "Anmeldeobjekte öffnen";
@@ -228,7 +226,6 @@
 "The DJ tab with sample audio." = "Der DJ-Tab mit Beispiel-Audio.";
 "The audio callback failed." = "Der Audio-Callback ist fehlgeschlagen.";
 "The audio format didn't match." = "Das Audioformat passte nicht.";
-"The crossfader is off center, so this app may be quieter." = "Der Crossfader steht nicht in der Mitte, daher ist diese App eventuell leiser.";
 "The sleep timer is in the notch menu: right-click the notch or the menu bar icon." = "Der Sleep-Timer steckt im Notch-Menü: Rechtsklick auf die Notch oder das Menüleisten-Symbol.";
 "They work from any app. Notch DJ doesn't need Accessibility for them." = "Sie funktionieren in jeder App. Notch DJ braucht dafür keine Bedienungshilfen.";
 "Three views, one notch" = "Drei Ansichten, eine Notch";
@@ -256,3 +253,19 @@
 "macOS asks the first time you change an app's volume." = "macOS fragt, wenn du zum ersten Mal die Lautstärke einer App änderst.";
 "macOS needs your OK in Login Items." = "macOS braucht dein OK unter „Anmeldeobjekte“.";
 "macOS shows its prompt once. Notch DJ remembers the answer." = "macOS fragt einmal. Notch DJ merkt sich die Antwort.";
+"Automatic Decks" = "Automatische Decks";
+"Choose an app first" = "Zuerst eine App auswählen";
+"Deck %@ %@" = "Deck %@ %@";
+"Lautstärke der macOS-Hinweis- und Warntöne, relativ zur Ausgabelautstärke." = "Lautstärke der macOS-Hinweis- und Warntöne, relativ zur Ausgabelautstärke.";
+"Pause deck %@" = "Deck %@ pausieren";
+"Play deck %@" = "Deck %@ abspielen";
+"Play or pause this app" = "Diese App abspielen oder pausieren";
+"Send play/pause to this app. Requires Accessibility access and media-key support in the app." = "Play/Pause an diese App senden. Benötigt Bedienungshilfen-Zugriff und Mediensteuerung in der App.";
+"Swap Decks A/B" = "Decks A/B tauschen";
+"Systemtöne" = "Systemtöne";
+"Systemtöne konnten nicht gelesen oder geändert werden. Erneut versuchen." = "Systemtöne konnten nicht gelesen oder geändert werden. Erneut versuchen.";
+"Systemtöne stummschalten" = "Systemtöne stummschalten";
+"Teenage" = "Teenage";
+"The original cyan and orange decks, round knobs and long faders." = "Die ursprünglichen Decks in Cyan und Orange, runde Regler und lange Fader.";
+"The original flat channel grid, orange accents and a Mac master knob." = "Das ursprüngliche flache Kanalraster mit orangefarbenen Akzenten und Mac-Masterregler.";
+"Two quiet decks with artwork, EQ and a crossfader." = "Zwei schlichte Decks mit Cover, EQ und Crossfader.";

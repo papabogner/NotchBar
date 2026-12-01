@@ -6,6 +6,7 @@ import SwiftUI
 /// Short names for strips and cards.
 enum MixerDisplayName {
     static func short(bundleID: String, fallback: String) -> String {
+        if bundleID == AudioHelperIdentity.quickLookID { return AudioHelperIdentity.quickLookName }
         if let known = known[bundleID] { return known }
         var name = fallback
         for prefix in ["Google ", "Mozilla ", "Apple "] where name.hasPrefix(prefix) {
@@ -54,7 +55,8 @@ enum MixerIcons {
 
     static func icon(for bundleID: String) -> NSImage? {
         if let cached = cache[bundleID] { return cached }
-        guard let icon = MediaSource.forBundle(bundleID).icon else { return nil }
+        let iconID = bundleID == AudioHelperIdentity.quickLookID ? "com.apple.finder" : bundleID
+        guard let icon = MediaSource.forBundle(iconID).icon else { return nil }
         icon.size = NSSize(width: 64, height: 64)
         cache[bundleID] = icon
         return icon

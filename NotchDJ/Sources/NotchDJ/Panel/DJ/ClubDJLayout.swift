@@ -35,11 +35,13 @@ private struct ClubDeck: View {
             HStack(spacing: 8) {
                 DeckTitle(deck: deck, iconSize: nil)
                 Spacer(minLength: 0)
-                Text(verbatim: deck.status.uppercased())
-                    .djFont(.label)
-                    .foregroundStyle(deck.isPlaying ? tokens.deck(deck.side) : tokens.tertiary)
+                Circle()
+                    .fill(deck.isPlaying ? tokens.deck(deck.side) : tokens.tertiary)
+                    .frame(width: 5, height: 5)
+                    .help(Text(verbatim: deck.status))
                 CueButton(deck: deck, width: 42, height: 22)
             }
+            DeckPlayback(deck: deck, compact: true)
             GeometryReader { proxy in
                 let size = min(proxy.size.width, proxy.size.height)
                 Platter(deck: deck, size: size)
@@ -98,8 +100,7 @@ private struct Platter: View {
 
     var body: some View {
         let spinning = deck.isPlaying && !reduceMotion
-        let controllable = deck.appID != nil && now.entry?.source.bundleID == deck.appID
-            && now.entry?.source.isScriptable == true
+        let controllable = deck.appID.map { now.canTogglePlay(bundleID: $0) } ?? false
         ZStack {
             Circle().fill(Color(hex: 0x0B0B0D))
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !spinning)) { context in
@@ -112,7 +113,7 @@ private struct Platter: View {
         .frame(width: size, height: size)
         .contentShape(Circle())
         .onTapGesture {
-            if controllable { now.togglePlay() }
+            if controllable, let id = deck.appID { now.togglePlay(bundleID: id) }
         }
         .help(controllable ? Text("Play or pause") : Text(verbatim: deck.name))
         .accessibilityElement(children: .ignore)

@@ -10,7 +10,7 @@ struct HardwareDJLayout: View {
             HStack(spacing: 12) {
                 HardwareChannel(deck: DeckControls(mixer: mixer, side: .a))
                 HardwareMaster()
-                    .frame(maxWidth: .infinity)
+                    .frame(width: 96)
                 HardwareChannel(deck: DeckControls(mixer: mixer, side: .b))
             }
             .frame(maxHeight: .infinity)
@@ -34,23 +34,28 @@ private struct HardwareChannel: View {
     var body: some View {
         let knob = min(metrics.knob, 48)
         VStack(spacing: 10) {
-            DeckTitle(deck: deck, iconSize: 16)
+            HStack(spacing: 8) {
+                DeckArtwork(deck: deck, size: 38, radius: 3)
+                VStack(alignment: .leading, spacing: 3) {
+                    DeckTitle(deck: deck, iconSize: nil)
+                    DeckPlayback(deck: deck, compact: true)
+                }
+            }
             HStack(alignment: .top, spacing: 12) {
-                Grid(horizontalSpacing: 12, verticalSpacing: 8) {
-                    GridRow {
-                        ToneKnob(deck: deck, band: .gain, size: knob)
-                        ToneKnob(deck: deck, band: .filter, size: knob)
-                    }
+                Grid(horizontalSpacing: 6, verticalSpacing: 8) {
                     GridRow {
                         ToneKnob(deck: deck, band: .hi, size: knob)
                         ToneKnob(deck: deck, band: .mid, size: knob)
+                        ToneKnob(deck: deck, band: .low, size: knob)
                     }
                     GridRow {
-                        ToneKnob(deck: deck, band: .low, size: knob)
+                        ToneKnob(deck: deck, band: .gain, size: knob)
+                        ToneKnob(deck: deck, band: .filter, size: knob)
                         CueButton(deck: deck, width: knob, height: 26)
                             .frame(height: knob)
                     }
                 }
+                .fixedSize(horizontal: true, vertical: false)
                 if let meter = deck.meter {
                     MeterBar(source: meter, thickness: 5, stereo: true)
                         .frame(maxHeight: .infinity)

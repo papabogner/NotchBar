@@ -16,7 +16,7 @@ enum MediaKey {
         }
     }
 
-    static func post(_ command: PlayerScripts.Command) {
+    static func post(_ command: PlayerScripts.Command, to pid: pid_t? = nil) {
         guard AXIsProcessTrusted() else { return }
         let key = code(command)
         for down in [true, false] {
@@ -32,7 +32,11 @@ enum MediaKey {
                 data1: (key << 16) | (state << 8),
                 data2: -1
             )
-            event?.cgEvent?.post(tap: .cghidEventTap)
+            if let pid {
+                event?.cgEvent?.postToPid(pid)
+            } else {
+                event?.cgEvent?.post(tap: .cghidEventTap)
+            }
         }
     }
 }

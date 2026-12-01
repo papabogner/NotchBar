@@ -215,8 +215,56 @@ struct DeckArtwork: View {
 
     var body: some View {
         let playingHere = deck.appID != nil && now.entry?.source.bundleID == deck.appID
-        ArtworkView(image: playingHere ? now.artwork : nil, bundleID: deck.appID, size: size, radius: radius)
+        ArtworkView(image: now.artwork(for: deck.appID), bundleID: deck.appID, size: size, radius: radius)
             .hero("artwork", hero, enabled: playingHere)
+    }
+}
+
+/// Shared by every template so metadata and transport always refer to this deck's app.
+struct DeckPlayback: View {
+    let deck: DeckControls
+    var compact = false
+
+    @EnvironmentObject private var now: NowPlayingMonitor
+    @Environment(\.djTokens) private var tokens
+
+    var body: some View {
+        let track = now.entry(for: deck.appID)
+        let playing = track?.isPlaying ?? (deck.row?.playing == true)
+        HStack(spacing: compact ? 5 : 8) {
+            AppIconView(bundleID: deck.appID, size: compact ? 16 : 20)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: track?.title ?? deck.name)
+                    .djFont(compact ? .caption : .body)
+                    .foregroundStyle(tokens.text)
+                    .lineLimit(1)
+                Text(verbatim: track.map { $0.artist.isEmpty ? deck.name : $0.artist } ?? deck.status)
+                    .djFont(.caption)
+                    .foregroundStyle(tokens.secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                if let id = deck.appID { now.togglePlay(bundleID: id) }
+            } label: {
+                Image(systemName: playing ? "pause.fill" : "play.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(tokens.deck(deck.side))
+                    .frame(width: 28, height: 28)
+                    .background(tokens.raised, in: RoundedRectangle(cornerRadius: tokens.controlRadius))
+            }
+            .buttonStyle(.plain)
+            .disabled(!now.canTogglePlay(bundleID: deck.appID))
+            .accessibilityLabel(playing ? Text("Pause deck \(deck.side.letter)") : Text("Play deck \(deck.side.letter)"))
+            .help(Text(transportHelp))
+        }
+        .help(Text(verbatim: [track?.title, track?.artist].compactMap { $0 }.joined(separator: " — ")))
+    }
+
+    private var transportHelp: String {
+        guard let id = deck.appID else { return String(localized: "Choose an app first") }
+        if MediaSource.forBundle(id).isScriptable { return String(localized: "Play or pause this app") }
+        return String(localized: "Send play/pause to this app. Requires Accessibility access and media-key support in the app.")
     }
 }
 

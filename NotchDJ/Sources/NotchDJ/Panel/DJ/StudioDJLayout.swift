@@ -31,9 +31,7 @@ private struct StudioDeck: View {
                 DeckArtwork(deck: deck, size: 42, radius: tokens.controlRadius + 2)
                 VStack(alignment: .leading, spacing: 2) {
                     DeckTitle(deck: deck, iconSize: nil)
-                    Text(verbatim: deck.status)
-                        .djFont(.caption)
-                        .foregroundStyle(tokens.tertiary)
+                    DeckPlayback(deck: deck, compact: true)
                 }
                 Spacer(minLength: 0)
                 CueButton(deck: deck)

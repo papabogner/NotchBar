@@ -252,6 +252,18 @@ struct DeckSourceMenu<Face: View>: View {
                 Divider()
                 Button("Empty Deck \(side.letter)") { mixer.assign(side, nil) }
             }
+            Divider()
+            Button("Swap Decks A/B") { mixer.swapDecks() }
+                .disabled(mixer.crossA == nil && mixer.crossB == nil)
+            Button {
+                mixer.useAutomaticDecks()
+            } label: {
+                if mixer.usesAutomaticDecks {
+                    SwiftUI.Label("Automatic Decks", systemImage: "checkmark")
+                } else {
+                    Text("Automatic Decks")
+                }
+            }
         } label: {
             label()
         }

@@ -25,6 +25,30 @@ struct CapableAudioApp: Equatable {
     var outputObjects: [AudioObjectID]
 }
 
+/// Helpers without a regular application bundle still own real Core Audio process objects.
+/// Keep one stable mixer identity while retaining those objects for the volume taps.
+enum AudioHelperIdentity {
+    static let quickLookID = "com.apple.finder.quicklook"
+    static let quickLookName = "Quick Look (Finder)"
+
+    static func isQuickLook(bundleID: String?, processName: String?) -> Bool {
+        let bundle = bundleID?.lowercased() ?? ""
+        let name = processName?.lowercased() ?? ""
+        return bundle == "com.apple.quicklook" || bundle.hasPrefix("com.apple.quicklook.")
+            || bundle == "com.apple.quicklookuiservice"
+            || name == "quicklookuiservice" || name == "quicklooksatellite" || name == "quicklookd"
+    }
+
+    /// Alerts are controlled by the pinned Systemtöne strip, never by tapping the sound server.
+    static func isSystemSoundServer(bundleID: String?, processName: String?) -> Bool {
+        let bundle = bundleID?.lowercased() ?? ""
+        let name = processName?.lowercased() ?? ""
+        return bundle == "com.apple.audio.systemsoundserver" || bundle == "com.apple.audio.systemsoundserverd"
+            || bundle == "com.apple.systemsoundserverd"
+            || name == "systemsoundserverd" || name == "systemsoundserver"
+    }
+}
+
 /// Knows which apps are making sound, and which are using the microphone, from CoreAudio's
 /// process list (macOS 14.4+).
 ///
@@ -230,8 +254,8 @@ final class AudioActivityMonitor {
         recordingObservers.removeValue(forKey: id)
     }
 
-    /// Every regular app that owns a Core Audio process, playing or not.
-    /// Daemons that are not a Dock app are left out. Only called while the mixer is listening.
+    /// Every app and recognized playback helper with a Core Audio process, playing or not.
+    /// Other daemons are left out. Only called while the mixer is listening.
     func capableAudioApps() -> [CapableAudioApp] {
         var objects: [String: [AudioObjectID]] = [:]
         var playingIDs = Set<String>()
@@ -279,9 +303,17 @@ final class AudioActivityMonitor {
     /// `com.spotify.client.helper` matched to the running `com.spotify.client`.
     /// Media detection does not use this, so helpers still don't show up as their own players.
     private func mixerOwner(of process: AudioObjectID) -> AudioApp? {
-        if let app = owningApp(of: process) { return app }
         let pid = processID(of: process)
         guard pid > 0, pid != ownPID else { return nil }
+        let bundle = bundleID(of: process)
+        let name = processName(of: pid)
+        // Check before activation policy, responsibility and Apple's media whitelist: the
+        // Quick Look XPC service has no Dock icon and is often launched by launchd.
+        if AudioHelperIdentity.isQuickLook(bundleID: bundle, processName: name) {
+            return AudioApp(bundleID: AudioHelperIdentity.quickLookID, name: AudioHelperIdentity.quickLookName)
+        }
+        if AudioHelperIdentity.isSystemSoundServer(bundleID: bundle, processName: name) { return nil }
+        if let app = owningApp(of: process) { return app }
         var cursor = pid
         var seen = Set<pid_t>()
         for _ in 0..<6 {
@@ -293,7 +325,7 @@ final class AudioActivityMonitor {
             if let app = dockApp(pid: parent) { return app }
             cursor = parent
         }
-        guard let bundle = bundleID(of: process) else { return nil }
+        guard let bundle else { return nil }
         guard let match = NSWorkspace.shared.runningApplications.first(where: { running in
             guard running.activationPolicy == .regular, let id = running.bundleIdentifier,
                   id != Bundle.main.bundleIdentifier else { return false }
@@ -317,6 +349,15 @@ final class AudioActivityMonitor {
         guard proc_pidinfo(pid, PROC_PIDT_SHORTBSDINFO, 0, &info, size) == size else { return nil }
         let parent = pid_t(info.pbsi_ppid)
         return parent > 1 ? parent : nil
+    }
+
+    private func processName(of pid: pid_t) -> String? {
+        // PROC_PIDPATHINFO_MAXSIZE is a compound C macro unavailable to Swift.
+        var path = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        let count = proc_pidpath(pid, &path, UInt32(path.count))
+        guard count > 0 else { return nil }
+        let bytes = path.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+        return URL(fileURLWithPath: String(decoding: bytes, as: UTF8.self)).lastPathComponent
     }
 
     // MARK: CoreAudio

@@ -54,7 +54,7 @@ private struct KODeck: View {
                 Spacer(minLength: 0)
             }
         }
-        .frame(width: knob * 3 + 28)
+        .frame(width: max(200, knob * 3 + 28))
         .frame(maxHeight: .infinity, alignment: .top)
         .djCard(padding: 12)
     }
@@ -81,6 +81,10 @@ private struct KODisplay: View {
                     .djFont(.label)
                     .foregroundStyle(tokens.tertiary)
                     .lineLimit(1)
+            }
+            HStack(spacing: 8) {
+                DeckArtwork(deck: deck, size: 28, radius: 2)
+                DeckPlayback(deck: deck, compact: true)
             }
             HStack(alignment: .lastTextBaseline, spacing: 8) {
                 Text(verbatim: String(format: "%03ld", deck.row?.level ?? 0))

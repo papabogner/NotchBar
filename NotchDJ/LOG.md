@@ -21,3 +21,34 @@ Keep changes minimal and additive; don't touch the sound permission / signing lo
 - `python3 scripts/extract-strings.py --check`: 256 keys, all present. `git diff --check`: passed.
 - Local QA artifacts (ignored): `build/home-qa/` (render harness, PNGs, layout-checks-en.txt, OpacityQA.swift). Extra bundled German preview invocation aborted without output; German runtime rendering is not claimed. Localized source-key check passed.
 - Commit title: `Notch DJ: compact HOME layout, opaque panel, active apps fallback (Codex)`. No push or deployment.
+
+## 2026-12-01 — Philipp: restore DJ layouts, complete decks, helper/system audio
+
+> NotchDJ (Swift 6, SwiftUI, macOS 14, in ./NotchDJ). Three tasks, keep changes additive, don't touch signing/permission logic:
+>
+> 1. RESTORE OLD DJ VIEWS: the user loved the DJ views from older versions. They were deleted in commit 2f21199: NotchDJ/Sources/NotchDJ/Mixer/DJMixerView.swift, TeenageMixerView.swift, MixerChrome.swift, MixerPanel.swift, Notch/DJRootView.swift, Shared/DJChrome.swift, App/DJSettings.swift (see `git show 2f21199^:<path>`). Also look at the original NotchBar app commits 8225f55 and 49279c9 ("MIXER and DJ faces", "deck EQ live") for the DJ faces. Bring those looks back as additional selectable DJ templates/layouts (e.g. "Classic" and "Teenage") inside the current Panel/DJ layout system and theme/template picker, adapted to the current models (DJModel, AppVolumeMixer, DeckTone). Keep the existing 5 templates.
+>
+> 2. FINISH DJ MODE for all layouts: automatically assign the two currently playing (or most recently playing) apps to Deck A and Deck B (user can swap/choose via menu); the crossfader really crossfades the volumes of the two deck apps (equal-power curve) via the existing per-app volume taps; each deck shows app icon, title, artist, artwork if available (NowPlaying for the matching app) and has play/pause; per-deck EQ/filter stays live.
+>
+> 3. QUICK LOOK / SYSTEM SOUNDS in the mixer: when the user plays a movie in Finder Quick Look (space bar), the audio comes from a helper process (e.g. QuickLookUIService / com.apple.quicklook.*), and alert sounds from the system sound server. Make sure such helper processes are NOT filtered out of the mixer: map them to a friendly row "Quick Look (Finder)" with the Finder icon, and add a pinned "Systemtöne" row that controls the alert volume (e.g. via `osascript -e "set volume alert volume N"` or the proper API). Check how AudioActivityMonitor / AppVolumeMixer build the list and why helper processes without a regular app bundle are dropped.
+>
+> Rebuild with `cd NotchDJ && ./build.sh` until it prints "Built". Commit "Notch DJ: restore classic DJ views, finish decks, Quick Look + system sounds (Codex)". Do not push.
+
+## 2026-12-01 — Codex result: Classic/Teenage, complete decks, helper/system audio
+
+Implemented locally:
+- Added Classic and Teenage templates from the deleted `2f21199^` DJ/Teenage/MixerChrome sources, checked against original `8225f55` and `49279c9`; all five existing template IDs remain. Existing template pickers enumerate all seven automatically. Minimal now supports both decks and tone/crossfade. All layouts show matching player metadata/artwork and transport.
+- Added current/recent automatic deck selection, retained paused running apps, explicit choices/Empty, source-exit fallback, Swap A/B and Automatic menus. Existing per-app tap path applies equal-power gains (101 positions checked), 30 Hz control coalescing and live deck EQ/filter mapping.
+- NowPlaying keeps separate Music/Spotify snapshots and covers. Transport directly addresses those players; other regular apps receive PID-scoped media keys through the unchanged Accessibility guard. App support is required; unsupported Quick Look helper transport stays disabled rather than targeting another deck.
+- Quick Look XPC/helper identities map before regular-app/Apple-media filtering to `Quick Look (Finder)` with Finder icon, retaining process object IDs. Pinned Systemtöne controls the real macOS alert volume using bounded Standard Additions commands, serialized/coalesced writes, readback and retry. Preview objects never change sound settings.
+
+Validation:
+- `cd NotchDJ && ./build.sh`: `Built build/Notch DJ.app (signed with "Notch DJ Local Signing")`. Existing unrelated availability warning remains. `codesign --verify --deep --strict` passed. Build/signing scripts, entitlements, Info.plist and PermissionCenter unchanged; mixer capture/permission functions unchanged.
+- `python3 NotchDJ/scripts/check-decks.py`: native Swift 6 production-source regression harness passed current/recent/paused apps, explicit choices/Empty, swaps, exits, helper IDs, automatic assignment after crossfade, 101 equal-power positions, engine gain composition and tone-only tap retention/mapping.
+- `python3 NotchDJ/scripts/check-dj.py`: isolated preview metadata/cover/transport checks passed; native NSHostingView renders produced for all seven templates × all three sizes. Compact layouts, restored Regular/Large views, empty decks and pinned mixer controls visually inspected. Corrected compressed Hardware knob labels, narrow K.O. metadata and wrapped Club status. Artifacts: `build/dj-qa/`. Render fixtures are not live playback evidence; app icon discovery in the sandbox preview uses its fallback.
+- `scripts/test-system-sounds.swift`, compiled against AudioActivityMonitor/SystemSounds: helper classification, bounded alert scripts and preview isolation passed; real alert-volume read returned 100. No real system-volume write or Quick Look movie playback was performed.
+- `python3 NotchDJ/scripts/extract-strings.py --check`: 269 keys complete in German/English. `git diff --check` passed.
+
+Live listening, hardware output, Quick Look movie capture and generic-app media-key compatibility are not claimed as tested. No push. Intended local commit: `Notch DJ: restore classic DJ views, finish decks, Quick Look + system sounds (Codex)`.
+
+Kopf anpassen (previous owner Codex HOME-fix task is not active): the HOME-fix state remains valid; this DJ/helper extension is implemented and tested as above, with live audio acceptance distinguished from the native preview/regression checks.

@@ -16,7 +16,7 @@ protocol DJTemplate {
 }
 
 enum TemplateID: String, CaseIterable, Identifiable, Sendable {
-    case studio, ko, hardware, club, minimal
+    case studio, ko, hardware, club, minimal, classic, teenage
     var id: String { rawValue }
 
     var template: any DJTemplate {
@@ -26,6 +26,8 @@ enum TemplateID: String, CaseIterable, Identifiable, Sendable {
         case .hardware: return HardwareTemplate()
         case .club: return ClubTemplate()
         case .minimal: return MinimalTemplate()
+        case .classic: return ClassicTemplate()
+        case .teenage: return TeenageTemplate()
         }
     }
 }
@@ -216,7 +218,7 @@ struct ClubTemplate: DJTemplate {
 struct MinimalTemplate: DJTemplate {
     var id: TemplateID { .minimal }
     var name: String { String(localized: "Minimal") }
-    var blurb: String { String(localized: "One deck: volume and a filter. Follows the system appearance.") }
+    var blurb: String { String(localized: "Two quiet decks with artwork, EQ and a crossfader.") }
     var supportsLight: Bool { true }
     var supportsDark: Bool { true }
 
@@ -234,4 +236,55 @@ struct MinimalTemplate: DJTemplate {
     }
 
     @MainActor func makeDJView() -> AnyView { AnyView(MinimalDJLayout()) }
+}
+
+/// The original Notch DJ face, before 2f21199 replaced its panel.
+struct ClassicTemplate: DJTemplate {
+    var id: TemplateID { .classic }
+    var name: String { String(localized: "Classic") }
+    var blurb: String { String(localized: "The original cyan and orange decks, round knobs and long faders.") }
+    var supportsLight: Bool { false }
+    var supportsDark: Bool { true }
+
+    func tokens(dark: Bool) -> ThemeTokens {
+        var tokens = HardwareTemplate().tokens(dark: true)
+        tokens.panel = Color(hex: 0x171719)
+        tokens.surface = Color(hex: 0x171719)
+        tokens.raised = Color(hex: 0x2A2A2E)
+        tokens.line = Color.white.opacity(0.10)
+        tokens.text = Color(hex: 0xF2F2F2)
+        tokens.secondary = Color(hex: 0x8E8E93)
+        tokens.accent = Color(hex: 0xFF5500)
+        tokens.deckA = Color(hex: 0x00D4FF)
+        tokens.deckB = Color(hex: 0xFF7A1A)
+        tokens.knob = .arc
+        tokens.fader = .hardware
+        tokens.meter = .segments
+        tokens.card = .outlined
+        tokens.cardRadius = 8
+        tokens.controlRadius = 4
+        return tokens
+    }
+
+    @MainActor func makeDJView() -> AnyView { AnyView(ClassicDJLayout()) }
+}
+
+/// The flat MIXER face from NotchBar 8225f55 / 49279c9, with live deck controls.
+struct TeenageTemplate: DJTemplate {
+    var id: TemplateID { .teenage }
+    var name: String { String(localized: "Teenage") }
+    var blurb: String { String(localized: "The original flat channel grid, orange accents and a Mac master knob.") }
+    var supportsLight: Bool { false }
+    var supportsDark: Bool { true }
+
+    func tokens(dark: Bool) -> ThemeTokens {
+        var tokens = ClassicTemplate().tokens(dark: true)
+        tokens.deckA = tokens.accent
+        tokens.deckB = tokens.text
+        tokens.card = .plain
+        tokens.textDesign = .default
+        return tokens
+    }
+
+    @MainActor func makeDJView() -> AnyView { AnyView(TeenageDJLayout()) }
 }

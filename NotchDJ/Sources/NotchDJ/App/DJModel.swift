@@ -79,6 +79,7 @@ final class DJModel: ObservableObject {
     private var appearanceWork: DispatchWorkItem?
     private var appearanceDebounce: DispatchWorkItem?
     private var activityBag: AnyCancellable?
+    private var deckBag: AnyCancellable?
     private var sleepTask: Task<Void, Never>?
     private var sleepRestoreVolume: Float?
     private var outputToken: UUID?
@@ -99,6 +100,10 @@ final class DJModel: ObservableObject {
         self.systemAudio = systemAudio
         isPreview = preview
         if !preview {
+            deckBag = now.$entries.sink { [weak mixer] entries in
+                let preferred = MediaSource.scriptable.first { entries[$0.bundleID]?.isPlaying == true }
+                mixer?.setPreferredDeckApp(preferred?.bundleID)
+            }
             wireActivity()
             wireOutputToasts()
             wireVolumeLimit()

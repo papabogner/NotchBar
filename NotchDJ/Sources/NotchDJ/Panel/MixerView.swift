@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One strip per app, then the master strip pinned on the right.
+/// App strips scroll; alert volume and the master output stay pinned on the right.
 struct MixerView: View {
     @EnvironmentObject private var model: DJModel
     @EnvironmentObject private var mixer: AppVolumeMixer
@@ -32,6 +32,7 @@ struct MixerView: View {
                     .fill(tokens.line)
                     .frame(width: tokens.lineWidth)
                     .frame(maxHeight: .infinity)
+                SystemSoundsStrip(preview: mixer.previewMode)
                 MasterStrip()
             }
             .frame(maxHeight: .infinity)
@@ -97,8 +98,10 @@ private struct ChannelStrip: View {
             }
             Text(MixerDisplayName.short(bundleID: row.id, fallback: row.name))
                 .djFont(.caption)
-                .lineLimit(1)
+                .lineLimit(row.id == AudioHelperIdentity.quickLookID ? 2 : 1)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: width - 8)
+                .help(row.name)
             Text(verbatim: "\(row.level)")
                 .djFont(.value)
                 .foregroundStyle(row.muted ? tokens.tertiary : tokens.text)
@@ -136,6 +139,68 @@ private struct ChannelStrip: View {
         let id = row.id
         return Binding(get: { Double(mixer.row(id)?.level ?? 100) / 150 },
                        set: { mixer.setLevel(id, Int(($0 * 150).rounded())) })
+    }
+}
+
+/// Always visible, including when no application is playing or silent apps are hidden.
+private struct SystemSoundsStrip: View {
+    @StateObject private var sounds: SystemSounds
+    @Environment(\.djTokens) private var tokens
+    private let preview: Bool
+
+    init(preview: Bool) {
+        self.preview = preview
+        _sounds = StateObject(wrappedValue: SystemSounds(preview: preview))
+    }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "bell.fill")
+                .font(.system(size: 15, weight: .medium))
+                .frame(height: 24)
+            Text("Systemtöne")
+                .djFont(.caption)
+                .foregroundStyle(tokens.secondary)
+            Text(verbatim: sounds.level.map(String.init) ?? "—")
+                .djFont(.value)
+            DJFader(value: level, label: String(localized: "Systemtöne"), defaultValue: 0.5,
+                    format: { "\(Int(($0 * 100).rounded()))%" })
+                .frame(width: 36)
+                .frame(maxHeight: .infinity)
+                .disabled(sounds.level == nil)
+            if let error = sounds.error {
+                Button { sounds.refresh() } label: {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(tokens.meterHot)
+                        .frame(width: 26, height: 22)
+                }
+                .buttonStyle(.plain)
+                .help(error)
+                .accessibilityLabel(error)
+            } else {
+                PadButton(title: "M", active: sounds.level == 0, tint: tokens.meterHot, width: 26, height: 22,
+                          help: String(localized: "Systemtöne stummschalten")) {
+                    sounds.toggleMute()
+                }
+                .disabled(sounds.level == nil)
+            }
+        }
+        .padding(.vertical, 8)
+        .frame(width: 78)
+        .help(Text("Lautstärke der macOS-Hinweis- und Warntöne, relativ zur Ausgabelautstärke."))
+        .task {
+            guard !preview else { return }
+            sounds.refresh()
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                sounds.refresh()
+            }
+        }
+    }
+
+    private var level: Binding<Double> {
+        Binding(get: { Double(sounds.level ?? 0) / 100 },
+                set: { sounds.setLevel(Int(($0 * 100).rounded())) })
     }
 }
 

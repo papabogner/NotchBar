@@ -1,62 +1,57 @@
 import SwiftUI
 
-/// One deck: artwork, a big volume fader and the filter.
+/// Quiet two-deck layout: artwork, transport, tone and channel volume without extra chrome.
 struct MinimalDJLayout: View {
     @EnvironmentObject private var mixer: AppVolumeMixer
-    @EnvironmentObject private var now: NowPlayingMonitor
+
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 24) {
+                MinimalDeck(deck: DeckControls(mixer: mixer, side: .a))
+                MinimalDeck(deck: DeckControls(mixer: mixer, side: .b))
+            }
+            .frame(maxHeight: .infinity)
+            HStack(spacing: 16) {
+                DeckCrossfader(height: 32)
+                CurvePicker(width: 48)
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+}
+
+private struct MinimalDeck: View {
+    let deck: DeckControls
     @Environment(\.djTokens) private var tokens
     @Environment(\.panelMetrics) private var metrics
 
     var body: some View {
-        let deck = DeckControls(mixer: mixer, side: .a)
-        let track = deck.appID != nil && now.entry?.source.bundleID == deck.appID ? now.entry : nil
-        HStack(alignment: .center, spacing: 28) {
-            DeckArtwork(deck: deck, size: metrics.artwork + 40)
-            VStack(alignment: .leading, spacing: 14) {
-                DeckTitle(deck: deck, iconSize: 18, showsLetter: false)
-                if let track {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: track.title)
-                            .djFont(.display)
-                            .lineLimit(2)
-                        Text(verbatim: track.artist)
-                            .djFont(.body)
-                            .foregroundStyle(tokens.secondary)
-                            .lineLimit(1)
-                    }
-                }
-                if deck.isLoaded {
-                    DeckWave(deck: deck)
-                        .frame(height: 44)
-                    HStack(alignment: .center, spacing: 24) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                SectionLabel(String(localized: "Volume"))
-                                Spacer()
-                                Text(verbatim: "\(deck.row?.level ?? 100)")
-                                    .djFont(.value)
-                            }
-                            DeckFader(deck: deck, axis: .horizontal)
-                                .frame(height: 34)
-                        }
-                        ToneKnob(deck: deck, band: .filter, size: max(64, metrics.knob + 16))
-                    }
-                } else {
-                    EmptyDeck(side: .a)
-                        .frame(height: 120)
-                }
-                if abs(mixer.crossfade - 0.5) > 0.01 {
-                    HStack(spacing: 8) {
-                        Text("The crossfader is off center, so this app may be quieter.")
-                            .djFont(.caption)
-                            .foregroundStyle(tokens.tertiary)
-                        ChipButton(title: String(localized: "Center")) { mixer.setCrossfade(0.5) }
-                    }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                DeckArtwork(deck: deck, size: metrics.size == .large ? 80 : 64)
+                VStack(alignment: .leading, spacing: 6) {
+                    DeckTitle(deck: deck, iconSize: nil)
+                    DeckPlayback(deck: deck, compact: true)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            DeckWave(deck: deck)
+                .frame(minHeight: 20, maxHeight: .infinity)
+            HStack(spacing: 0) {
+                ForEach(ToneBand.allCases) { band in
+                    ToneKnob(deck: deck, band: band, size: 44)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .deckEnabled(deck.isLoaded)
+            HStack(spacing: 10) {
+                CueButton(deck: deck, width: 40)
+                DeckFader(deck: deck, axis: .horizontal)
+                    .frame(height: 30)
+                    .deckEnabled(deck.isLoaded)
+                Text(verbatim: "\(deck.row?.level ?? 0)")
+                    .djFont(.value)
+            }
         }
-        .padding(.horizontal, 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }

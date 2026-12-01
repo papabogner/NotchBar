@@ -7,6 +7,7 @@ Arbeitskopie: `/Users/php/Developer/NotchDJ-wt/NotchDJ`.
 Gezielte HOME-Korrektur nach Philipps Screenshot-Beschreibung (Wortlaut im LOG).
 
 ## Offene Wünsche von Philipp
+- [x] 2026-12-01 — Classic/Teenage zusätzlich, Deck-Zuordnung/Metadaten/Crossfade und Quick Look/Systemtöne umgesetzt; Release gebaut, native Vorschauen und Regressionen geprüft; Live-Audio nicht abgenommen (Details im LOG).
 - [x] 2026-11-29 — HOME kompakt, Panel deckend, Now-Playing-Fallback; gebaut und im zugehörigen lokalen Commit abgeschlossen.
 
 ## Gültige Entscheidungen und Grenzen
