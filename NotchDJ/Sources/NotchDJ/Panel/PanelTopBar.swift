@@ -31,6 +31,7 @@ struct PanelTopBar: View {
                 }
                 TemplateMenu()
                 IconButton(systemName: "gearshape", help: String(localized: "Settings")) { model.showSettings() }
+                IconButton(systemName: "power", help: String(localized: "Quit Notch DJ")) { NSApp.terminate(nil) }
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }

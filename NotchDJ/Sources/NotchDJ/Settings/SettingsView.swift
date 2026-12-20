@@ -440,6 +440,10 @@ private struct AboutSettings: View {
                 if let upstream = Self.upstream { Link("NotchBar on GitHub", destination: upstream) }
                 if let license = Self.license { Link("GPLv3", destination: license) }
             }
+            Button("Quit Notch DJ", role: .destructive) {
+                NSApp.terminate(nil)
+            }
+            .padding(.top, 4)
             Spacer(minLength: 0)
         }
         .padding(24)
